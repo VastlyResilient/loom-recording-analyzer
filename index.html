@@ -3,83 +3,206 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Loom Recording Analyzer — Team QA Studio</title>
+  <title>Live Loom Pre-Flight Check — Team Readiness Studio</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-mark">QA</div>
+        <div class="brand-mark">LIVE</div>
         <div>
-          <h1>Loom Recording Analyzer</h1>
-          <p class="subtitle">100% Browser-Native · Audio · Lighting · Background · Transcript</p>
+          <h1>Live Loom Readiness Check</h1>
+          <p class="subtitle">Real-Time Camera · Lighting · Background · Mic · Live Speech &amp; Script Check</p>
         </div>
       </div>
-      <nav class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="analyze" role="tab">Analyze Recording</button>
-        <button class="tab-btn" data-tab="preflight" role="tab">Live Pre-Flight Check</button>
-        <button class="tab-btn" data-tab="history" role="tab">Team Calibration Log <span id="histCount" class="pill-count">0</span></button>
-      </nav>
+
+      <div class="readiness-pill-wrap">
+        <div id="masterStatusPill" class="master-pill idle">
+          <span class="pulse-dot"></span>
+          <span id="masterStatusText">Start Live Check Below</span>
+        </div>
+        <button type="button" id="copyReadyBtn" class="btn-ghost btn-sm" title="Copy readiness status for Slack">Copy Slack Check-In</button>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- ==================== TAB 1: ANALYZE RECORDING ==================== -->
-    <section id="tab-analyze" class="tab-panel active">
-      <div class="grid-setup">
-        <div class="card intake-card">
+    <!-- ==================== MODE BAR ==================== -->
+    <section class="card mode-bar-card">
+      <div class="mode-bar-head">
+        <div>
+          <h2>1. Pick Your Loom Mode</h2>
+          <p class="small-copy">Sets your live timer target, expected tone, and live speech checklist rules.</p>
+        </div>
+        <div class="mode-pills" id="modeGrid">
+          <button type="button" class="mode-pill active" data-mode="cold_audit">
+            <strong>Mode 1: Cold / Email #2 Audit</strong>
+            <span>60–90s · Screen + Bubble · Calm Peer</span>
+          </button>
+          <button type="button" class="mode-pill" data-mode="warm_intro">
+            <strong>Mode 2: Warm Intro / 1-Yard-Line</strong>
+            <span>45–90s · Camera-Only · Upbeat Status</span>
+          </button>
+          <button type="button" class="mode-pill" data-mode="async_closer">
+            <strong>Mode 3: Async Closer / Deep Dive</strong>
+            <span>3–5 min · Outcome + Price + Buy Step</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MAIN LIVE WORKSPACE ==================== -->
+    <div class="studio-grid mt-16">
+      <!-- LEFT COLUMN: LIVE CAMERA, LIGHTING, BACKGROUND & MIC -->
+      <div class="stack">
+        <section class="card">
           <div class="card-head">
-            <h2>1. Select Recording Mode</h2>
-            <span class="hint">Sets duration, layout &amp; tone gates</span>
-          </div>
-          <div class="mode-grid" id="modeGrid">
-            <button type="button" class="mode-card active" data-mode="cold_audit">
-              <div class="mode-top">
-                <span class="mode-tag">Mode 1</span>
-                <span class="mode-time">60–90s</span>
-              </div>
-              <strong>Cold / Email #2 Audit</strong>
-              <p>Prospect website + bottom-left bubble · Calm peer tone · Soft reply CTA</p>
-            </button>
-            <button type="button" class="mode-card" data-mode="warm_intro">
-              <div class="mode-top">
-                <span class="mode-tag">Mode 2</span>
-                <span class="mode-time">45–90s</span>
-              </div>
-              <strong>Warm Intro / 1-Yard-Line</strong>
-              <p>Camera-only · Upbeat high-status presence · Expectation CTA</p>
-            </button>
-            <button type="button" class="mode-card" data-mode="async_closer">
-              <div class="mode-top">
-                <span class="mode-tag">Mode 3</span>
-                <span class="mode-time">3–5 min</span>
-              </div>
-              <strong>Async Closer / Deep Dive</strong>
-              <p>Show AFTER outcome + contextualized price + exact buy steps</p>
-            </button>
+            <div>
+              <h2>2. Live Camera, Lighting &amp; Background</h2>
+              <p class="small-copy">Align eyes on the green line · Face a window or front lamp · Keep background tidy</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="toggleCamBtn" class="btn-primary btn-sm">Start Live Camera &amp; Mic</button>
+            </div>
           </div>
 
-          <div class="card-head mt-20">
-            <h2>2. Drop Video Recording</h2>
-            <span class="hint">Processed privately inside your browser — never uploaded</span>
-          </div>
-
-          <div id="dropZone" class="drop-zone">
-            <input type="file" id="fileInput" accept="video/*,.mp4,.mov,.webm,.m4v" hidden />
-            <div class="drop-icon">🎬</div>
-            <div class="drop-title" id="dropTitle">Drag &amp; drop your Loom video here, or <span class="link-like">browse file</span></div>
-            <div class="drop-sub" id="dropSub">Supports .mp4, .mov, .webm (click Download in Loom → drop right here)</div>
-          </div>
-
-          <div class="row-3 mt-16">
+          <!-- Device Selectors -->
+          <div class="device-row">
             <div class="field">
-              <label for="repName">Rep Name</label>
+              <label for="camSelect">Camera</label>
+              <select id="camSelect"><option value="">Default Camera</option></select>
+            </div>
+            <div class="field">
+              <label for="micSelect">Microphone <span id="micTypeBadge" class="badge badge-muted">Check Input</span></label>
+              <select id="micSelect"><option value="">Default Microphone</option></select>
+            </div>
+          </div>
+
+          <!-- Camera Stage -->
+          <div class="camera-stage mt-12">
+            <video id="liveVideo" autoplay playsinline muted></video>
+            <canvas id="liveCanvas" hidden></canvas>
+            <div class="cam-overlay" id="camOverlay">
+              <div class="lens-beacon">▲ LOOK DIRECTLY AT CAMERA LENS ON HOOK &amp; CTA ▲</div>
+              <div class="rule-thirds-line"><span>EYE-LEVEL TARGET (TOP THIRD)</span></div>
+              <div class="center-box"></div>
+              <div class="live-hud">
+                <span id="hudRes" class="hud-chip">--</span>
+                <span id="hudModeTip" class="hud-chip">Mode 1: Use Screen + Bubble in Loom</span>
+              </div>
+            </div>
+            <div id="camPlaceholder" class="cam-placeholder">
+              <div>
+                <div class="ph-icon">📷 🎙️</div>
+                <p>Click <strong>"Start Live Camera &amp; Mic"</strong> to run live lighting, backlighting, background clutter, sharpness, posture &amp; mic clarity sensors.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6 Live Visual & Audio Sensors -->
+          <div class="sensor-grid mt-16">
+            <div class="sensor-card" id="sLight">
+              <div class="sensor-top"><span>Front Face Lighting</span><strong id="vLight">--</strong></div>
+              <div class="bar-track"><div class="bar-fill" id="bLight"></div></div>
+              <small id="hLight">Target: 85–205 even front light</small>
+            </div>
+
+            <div class="sensor-card" id="sBacklight">
+              <div class="sensor-top"><span>Backlight Trap</span><strong id="vBacklight">--</strong></div>
+              <div class="bar-track"><div class="bar-fill" id="bBacklight"></div></div>
+              <small id="hBacklight">No bright window behind you</small>
+            </div>
+
+            <div class="sensor-card" id="sBg">
+              <div class="sensor-top"><span>Background Tidiness</span><strong id="vBg">--</strong></div>
+              <div class="bar-track"><div class="bar-fill" id="bBg"></div></div>
+              <small id="hBg">Low visual clutter / cognitive load</small>
+            </div>
+
+            <div class="sensor-card" id="sSharp">
+              <div class="sensor-top"><span>Lens Focus / Sharpness</span><strong id="vSharp">--</strong></div>
+              <div class="bar-track"><div class="bar-fill" id="bSharp"></div></div>
+              <small id="hSharp">Crisp lens or external camera</small>
+            </div>
+
+            <div class="sensor-card" id="sPosture">
+              <div class="sensor-top"><span>Posture Stability</span><strong id="vPosture">--</strong></div>
+              <div class="bar-track"><div class="bar-fill" id="bPosture"></div></div>
+              <small id="hPosture">Steady shoulders (no bobblehead)</small>
+            </div>
+
+            <div class="sensor-card" id="sAudio">
+              <div class="sensor-top"><span>Mic &amp; Yale Tone</span><strong id="vAudio">--</strong></div>
+              <div class="bar-track"><div class="bar-fill" id="bAudio"></div></div>
+              <small id="hAudio">Speak to test warmth &amp; loudness</small>
+            </div>
+          </div>
+
+          <!-- Live Waveform + Quiet Room Noise Floor Test -->
+          <div class="audio-strip mt-14">
+            <canvas id="waveCanvas" width="600" height="54"></canvas>
+            <div class="audio-strip-controls">
+              <button type="button" id="noiseTestBtn" class="btn-ghost btn-sm" disabled>Run 3-Sec Quiet Room Test</button>
+              <span id="noiseTestResult" class="hint">Stay quiet for 3s to check room echo / AC hum</span>
+            </div>
+          </div>
+
+          <!-- Optional 1-Click Live AI Visual Snapshot Check -->
+          <details class="ai-box mt-14">
+            <summary>
+              <span>✨ Optional: 1-Click Live AI Snapshot Check (Eye-Level, Messy Room &amp; Dress Code)</span>
+              <span id="aiBadge" class="badge badge-muted">Optional</span>
+            </summary>
+            <div class="ai-box-body">
+              <p class="small-copy">Add a Gemini API key (stored only in your browser) to snap your live camera frame right now and verify <em>eye-level camera height, unmade bed/laundry/clutter, wardrobe match, and facial warmth</em>.</p>
+              <div class="ai-inline mt-10">
+                <input type="password" id="geminiKey" placeholder="Paste Gemini API Key (AIza...)" autocomplete="off" />
+                <button type="button" id="aiSnapBtn" class="btn-secondary btn-sm" disabled>Check My Live Frame</button>
+              </div>
+              <div id="aiSnapResult" class="ai-snap-result hidden mt-10"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- MANDATORY 8-POINT LOOM PRE-FLIGHT CHECKLIST -->
+        <section class="card">
+          <div class="card-head">
+            <h2>4. Mandatory Loom App &amp; Screen Checklist</h2>
+            <span id="chkBadge" class="badge badge-muted">0 / 8 Checked</span>
+          </div>
+          <div class="checklist-grid" id="preflightChecklist">
+            <label class="chk-item"><input type="checkbox" /> <div><strong>Highlight Mouse Clicks ON</strong><span>Loom Desktop → <code>...</code> → Preferences (Ravi Tip #8)</span></div></label>
+            <label class="chk-item"><input type="checkbox" /> <div><strong>Noise Filter &amp; Low-Light ON</strong><span>Loom Desktop audio/video enhancements</span></div></label>
+            <label class="chk-item"><input type="checkbox" /> <div><strong>Auto Filler-Word Removal Default</strong><span>Transcript → Remove (Text &amp; Audio) → Set Default (Ravi Tip #7)</span></div></label>
+            <label class="chk-item"><input type="checkbox" /> <div><strong>Do Not Disturb + Clean Tabs</strong><span>Hide bookmarks bar (<code>Cmd+Shift+B</code>), close extra tabs</span></div></label>
+            <label class="chk-item"><input type="checkbox" /> <div><strong>Prospect's Live Site Loaded (100%)</strong><span>Mode 1/3: Their website behind your bottom-left bubble (Hoani)</span></div></label>
+            <label class="chk-item"><input type="checkbox" /> <div><strong>Pause Hotkey Ready</strong><span><code>Opt+Shift+P</code> (Mac) / <code>Ctrl+Shift+A</code> (Win) for stumbles</span></div></label>
+            <label class="chk-item"><input type="checkbox" /> <div><strong>White-Label Branding Active</strong><span>Company logo &amp; colors set in Loom Appearance (Ravi Tip #12)</span></div></label>
+            <label class="chk-item"><input type="checkbox" /> <div><strong>Post-Record 10s Rule</strong><span>Trim start/end dead air → Name cleanly → Attach CTA button</span></div></label>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: LIVE SPEECH & SCRIPT DRY-RUN CHECKER -->
+      <div class="stack">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>3. Live Speech &amp; Script Check</h2>
+              <p class="small-copy">Practice your pitch out loud — checks hook, fillers, pace, jargon &amp; CTA live as you speak</p>
+            </div>
+            <div class="timer-pill" id="liveTimer">00:00</div>
+          </div>
+
+          <div class="row-3">
+            <div class="field">
+              <label for="repName">Your Name</label>
               <input type="text" id="repName" placeholder="e.g. Alex" />
             </div>
             <div class="field">
               <label for="prospectName">Prospect First Name</label>
-              <input type="text" id="prospectName" placeholder="e.g. Mike (checks 5s hook)" />
+              <input type="text" id="prospectName" placeholder="e.g. Mike" />
             </div>
             <div class="field">
               <label for="prospectCompany">Prospect Company</label>
@@ -87,282 +210,92 @@
             </div>
           </div>
 
-          <div class="field mt-16">
+          <div class="speech-controls mt-14">
+            <button type="button" id="toggleSpeechBtn" class="btn-primary">🎙️ Start Live Speech Check</button>
+            <button type="button" id="resetSpeechBtn" class="btn-ghost btn-sm">Clear</button>
+            <span id="speechSupportNote" class="hint"></span>
+          </div>
+
+          <!-- Live Speech Metrics Strip -->
+          <div class="speech-kpi-grid mt-14">
+            <div class="mini-stat" id="kpiWpmBox">
+              <span>Live Pace</span>
+              <strong id="kpiWpm">-- WPM</strong>
+              <small>Target: 130–165</small>
+            </div>
+            <div class="mini-stat" id="kpiFillerBox">
+              <span>Filler Words</span>
+              <strong id="kpiFillers">0</strong>
+              <small>um, uh, like, basically</small>
+            </div>
+            <div class="mini-stat" id="kpiYouBox">
+              <span>Prospect Focus</span>
+              <strong id="kpiYou">--%</strong>
+              <small>Target: ≥40% "You"</small>
+            </div>
+            <div class="mini-stat" id="kpiTimeBox">
+              <span>Target Window</span>
+              <strong id="kpiTarget">60–90s</strong>
+              <small id="kpiTimeHint">Ready</small>
+            </div>
+          </div>
+
+          <!-- Live 6-Gate Transcript Checklist (updates in real time as you talk!) -->
+          <div class="live-gates mt-14" id="liveSpeechGates">
+            <div class="gate-row" id="gateHook">
+              <span class="badge badge-muted">WAIT</span>
+              <div><strong>First 5-Second Hook:</strong> <span class="gate-detail">Start speaking — say prospect's name &amp; skip generic pleasantries.</span></div>
+            </div>
+            <div class="gate-row" id="gatePersonal">
+              <span class="badge badge-muted">WAIT</span>
+              <div><strong>Personalization:</strong> <span class="gate-detail">Mention prospect name &amp; company early so it never feels generic.</span></div>
+            </div>
+            <div class="gate-row" id="gateFillers">
+              <span class="badge badge-muted">WAIT</span>
+              <div><strong>Zero Filler Stumbles:</strong> <span class="gate-detail">Tracking "um", "uh", "like", "you know", "basically"...</span></div>
+            </div>
+            <div class="gate-row" id="gateOutcome">
+              <span class="badge badge-muted">WAIT</span>
+              <div><strong>Outcomes Over Jargon:</strong> <span class="gate-detail">State tangible AFTER results (calls, booked jobs, revenue) in plain English.</span></div>
+            </div>
+            <div class="gate-row" id="gateYou">
+              <span class="badge badge-muted">WAIT</span>
+              <div><strong>Prospect-Focused ("You" &gt; "I/We"):</strong> <span class="gate-detail">Talk about their opportunity, not your resume.</span></div>
+            </div>
+            <div class="gate-row" id="gateCta">
+              <span class="badge badge-muted">WAIT</span>
+              <div><strong>High-Status CTA (Zero Needy Close):</strong> <span class="gate-detail">End confident ("Reply yes" / "Click button below" / "Looking forward to...").</span></div>
+            </div>
+          </div>
+
+          <!-- Live Transcript Feed -->
+          <div class="field mt-14">
             <div class="label-row">
-              <label for="transcriptInput">Spoken Transcript <span class="muted">(optional if Gemini AI key is set)</span></label>
-              <span class="hint">1-click Copy in Loom's Transcript tab</span>
+              <label for="liveTranscriptBox">Live Spoken Transcript <span class="muted">(auto-fills as you talk — or type/paste to test)</span></label>
+              <span id="wordCountBadge" class="hint">0 words</span>
             </div>
-            <textarea id="transcriptInput" rows="4" placeholder="Paste Loom transcript (.txt / .srt / .vtt) for instant offline script, hook, filler-word, jargon & CTA analysis — or leave blank and enter a Gemini API key below for automatic transcription + visual AI coaching."></textarea>
+            <textarea id="liveTranscriptBox" rows="5" placeholder="Hit 'Start Live Speech Check' and speak your opening & pitch naturally — your words appear live here and every checklist gate updates instantly..."></textarea>
           </div>
 
-          <details class="ai-box mt-16" id="aiSettingsBox">
-            <summary>
-              <span>✨ Deep AI Vision + Auto-Transcript (Optional Gemini 2.5 Flash)</span>
-              <span id="aiStatusBadge" class="badge badge-muted">Local Browser Mode</span>
-            </summary>
-            <div class="ai-box-body">
-              <p class="small-copy">
-                Without a key, this page still runs <strong>100% locally in your browser</strong> (Web Audio FFT/SNR/dead-air DSP, Canvas lighting/backlighting/sharpness/clutter/layout CV, and full transcript psychology).
-                Add a <strong>Gemini API key</strong> (saved only in your browser) to also <strong>auto-transcribe</strong> audio AND visually inspect <em>camera lens eye contact, eye-level angle, messy backgrounds, wardrobe, extra browser tabs, vocal prosody, and rewritten Hook/CTA</em>.
-              </p>
-              <div class="field mt-10">
-                <label for="geminiKey">Gemini API Key (stored locally in your browser)</label>
-                <input type="password" id="geminiKey" placeholder="AIza..." autocomplete="off" />
-              </div>
-            </div>
-          </details>
+          <div id="liveFlagCloud" class="tag-cloud mt-10"></div>
+        </section>
 
-          <div class="actions-bar mt-20">
-            <button type="button" id="analyzeBtn" class="btn-primary">Run Full 10-Point QA Audit</button>
-            <button type="button" id="resetBtn" class="btn-ghost">Reset</button>
-          </div>
-
-          <div id="progressBox" class="progress-box hidden">
-            <div class="spinner"></div>
-            <div>
-              <div id="progressTitle" class="progress-title">Analyzing video...</div>
-              <div id="progressSub" class="progress-sub">Extracting keyframes, audio DSP spectrum, and checklist scorecard</div>
-            </div>
-          </div>
-          <div id="errorBox" class="error-box hidden"></div>
-        </div>
-
-        <div class="card rubric-preview" id="rubricPreview">
+        <!-- ON-SCREEN BULLET BLUEPRINT (Glanceable while practicing — never word-for-word!) -->
+        <section class="card blueprint-card">
           <div class="card-head">
-            <h2>10-Point Combined QA Gates</h2>
-            <span class="badge badge-pass">Pass = 80+ &amp; 0 Fails</span>
+            <h2 id="blueprintTitle">Mode 1 Glanceable Bullet Cue Card</h2>
+            <span class="badge badge-pass">Riff off 4 bullets — never read!</span>
           </div>
-          <p class="small-copy mb-12">Every video is audited against all four YouTube frameworks + Vidyard, Yale Audio &amp; Kahneman benchmarks:</p>
-          <ol class="rubric-list" id="rubricPreviewList"></ol>
-        </div>
+          <ol class="blueprint-list" id="blueprintList"></ol>
+          <div class="dont-banner mt-12">
+            <strong>Live Red Flags to Avoid:</strong>
+            <span id="blueprintDonts">No "Hope your week is great" · No "My name is X, founder of Y" · No sales-ad hype · No "Hopefully I hear back" · Never send Loom in Cold Email #1.</span>
+          </div>
+        </section>
       </div>
-
-      <!-- ==================== RESULTS DASHBOARD ==================== -->
-      <div id="resultsDashboard" class="results-dashboard hidden">
-        <div class="card verdict-banner">
-          <div class="verdict-left">
-            <div class="score-ring" id="scoreRing">
-              <span id="overallScoreNum">0</span>
-              <small>/100</small>
-            </div>
-            <div>
-              <div class="verdict-row">
-                <span id="verdictBadge" class="verdict-pill">READY TO SEND</span>
-                <span id="metaModeChip" class="chip">Mode 1</span>
-                <span id="metaDurationChip" class="chip">72s</span>
-                <span id="metaAiChip" class="chip chip-ai hidden">✨ Gemini Vision + Audio</span>
-              </div>
-              <h2 id="reportHeadline" class="mt-6">Audit Report</h2>
-              <p id="coachSummary" class="coach-summary"></p>
-            </div>
-          </div>
-          <div class="verdict-actions">
-            <button type="button" id="copySlackBtn" class="btn-secondary">Copy Slack Coaching Note</button>
-            <span id="copyConfirm" class="copy-confirm hidden">Copied!</span>
-          </div>
-        </div>
-
-        <div class="cat-grid">
-          <div class="card cat-card">
-            <div class="cat-label">Audio &amp; Voice (Yale)</div>
-            <div class="cat-val" id="catAudio">--</div>
-            <div class="bar-track"><div class="bar-fill" id="barAudio"></div></div>
-          </div>
-          <div class="card cat-card">
-            <div class="cat-label">Lighting, Camera &amp; BG</div>
-            <div class="cat-val" id="catVisual">--</div>
-            <div class="bar-track"><div class="bar-fill" id="barVisual"></div></div>
-          </div>
-          <div class="card cat-card">
-            <div class="cat-label">Hook &amp; Script Psychology</div>
-            <div class="cat-val" id="catScript">--</div>
-            <div class="bar-track"><div class="bar-fill" id="barScript"></div></div>
-          </div>
-          <div class="card cat-card">
-            <div class="cat-label">Delivery, Length &amp; Tone</div>
-            <div class="cat-val" id="catDelivery">--</div>
-            <div class="bar-track"><div class="bar-fill" id="barDelivery"></div></div>
-          </div>
-        </div>
-
-        <div class="two-col">
-          <div class="card">
-            <div class="card-head"><h3>Top Priority Fixes Before Sending</h3></div>
-            <ul id="topFixesList" class="fixes-list"></ul>
-          </div>
-          <div class="card" id="rewritesCard">
-            <div class="card-head">
-              <h3>Suggested Opening Hook &amp; Closing CTA</h3>
-              <span class="hint" id="rewritesHint">Playbook Blueprint</span>
-            </div>
-            <div id="rewritesBody" class="rewrites-body"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h3>10-Point Combined Checklist Scorecard</h3>
-            <div class="counts-row">
-              <span class="badge badge-pass" id="cntPass">0 Pass</span>
-              <span class="badge badge-warn" id="cntWarn">0 Warn</span>
-              <span class="badge badge-fail" id="cntFail">0 Fail</span>
-            </div>
-          </div>
-          <div class="scorecard-table-wrap">
-            <table class="scorecard-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Checklist Gate</th>
-                  <th>Status</th>
-                  <th>Measured Evidence &amp; Coaching Fix</th>
-                </tr>
-              </thead>
-              <tbody id="scorecardBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h3>Visual Filmstrip — Lighting, Framing &amp; Background Inspection</h3>
-            <span id="visualSummaryChip" class="hint"></span>
-          </div>
-          <div id="filmstripGrid" class="filmstrip-grid"></div>
-          <div id="visualDiagnostics" class="diag-pills mt-16"></div>
-        </div>
-
-        <div class="two-col">
-          <div class="card">
-            <div class="card-head">
-              <h3>Audio Waveform &amp; Dead-Air Trim Map</h3>
-              <span id="audioMetaChip" class="hint"></span>
-            </div>
-            <div id="waveformBars" class="waveform-bars"></div>
-            <div class="wave-legend">
-              <span><i class="dot dot-speech"></i> Active Speech</span>
-              <span><i class="dot dot-silence"></i> Silence / Dead Air</span>
-            </div>
-            <div id="audioMetricsGrid" class="mini-metrics mt-16"></div>
-            <div id="audioNotes" class="notes-stack mt-12"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <h3>Transcript &amp; Script Psychology Inspector</h3>
-              <span id="transcriptSourceChip" class="hint"></span>
-            </div>
-            <div id="scriptMetricsGrid" class="mini-metrics"></div>
-            <div id="scriptTags" class="tag-cloud mt-12"></div>
-            <div id="scriptExcerpts" class="excerpts mt-12"></div>
-            <details class="mt-12">
-              <summary class="small-summary">View Full Cleaned Transcript</summary>
-              <pre id="fullTranscriptBox" class="transcript-pre"></pre>
-            </details>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: LIVE PRE-FLIGHT CHECK ==================== -->
-    <section id="tab-preflight" class="tab-panel">
-      <div class="two-col">
-        <div class="card">
-          <div class="card-head">
-            <h2>Live Camera, Lighting &amp; Mic Studio Check</h2>
-            <button type="button" id="toggleCamBtn" class="btn-primary btn-sm">Start Camera &amp; Mic Test</button>
-          </div>
-          <p class="small-copy mb-12">Run this 30-second check right before opening Loom. Align your eyes with the green Rule-of-Thirds line and verify front lighting &amp; mic levels stay in the green.</p>
-
-          <div class="camera-stage">
-            <video id="liveVideo" autoplay playsinline muted></video>
-            <canvas id="liveCanvas" hidden></canvas>
-            <div class="cam-overlay">
-              <div class="lens-beacon">▲ LOOK HERE (CAMERA LENS) ON HOOK &amp; CLOSE ▲</div>
-              <div class="rule-thirds-line"><span>EYE-LEVEL TARGET LINE</span></div>
-              <div class="headroom-guide"></div>
-            </div>
-            <div id="camPlaceholder" class="cam-placeholder">Click <strong>"Start Camera &amp; Mic Test"</strong> to inspect your live framing, lighting &amp; audio</div>
-          </div>
-
-          <div class="live-meters mt-16">
-            <div class="meter-box">
-              <div class="meter-head"><span>Face Lighting</span><strong id="liveLightVal">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="liveLightBar"></div></div>
-              <small id="liveLightHint" class="muted">Target: evenly lit from front</small>
-            </div>
-            <div class="meter-box">
-              <div class="meter-head"><span>Backlight Trap</span><strong id="liveBacklightVal">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="liveBacklightBar"></div></div>
-              <small id="liveBacklightHint" class="muted">Avoid bright window behind you</small>
-            </div>
-            <div class="meter-box">
-              <div class="meter-head"><span>Mic Input Level</span><strong id="liveMicVal">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="liveMicBar"></div></div>
-              <small id="liveMicHint" class="muted">Speak normally — avoid clipping red</small>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2>Mandatory Loom Pre-Flight Checklist</h2>
-            <span id="checkProgress" class="badge badge-muted">0 / 8 Ready</span>
-          </div>
-          <p class="small-copy mb-12">Every rep checks all 8 items before Take #1:</p>
-          <div class="checklist-stack" id="preflightChecklist">
-            <label class="chk-item"><input type="checkbox" /> <div><strong>Loom Desktop App Preferences:</strong> Toggle <em>Highlight Mouse Clicks</em> ON + <em>Noise Filter</em> ON (Ravi Tip #8).</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>Auto-Remove Filler Words:</strong> Set <em>Remove filler words (Text &amp; Audio)</em> as your default setting (Ravi Tip #7).</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>External Mic / AirPods Selected:</strong> Verify Loom mic dropdown is NOT on default built-in laptop mic (Yale Audio Study).</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>Camera at Eye Level + Front Light:</strong> Laptop raised on stand/books; facing window or lamp behind monitor; clean real background.</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>Zero Distractions:</strong> Do Not Disturb ON, bookmarks bar hidden, all unrelated tabs closed, prospect website at 100% zoom.</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>3–4 Bullet Points Only:</strong> Place short bullets outside Selective Screen Recording area — never read word-for-word (Hoani &amp; Ravi Tip #2).</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>Pause Shortcut Verified:</strong> Know your Pause/Resume hotkey (<code>Opt+Shift+P</code> Mac / <code>Ctrl+Shift+A</code> Win) so you don't restart on stumbles.</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>Post-Take 10-Second Habit:</strong> Trim start/end dead air → Name <code>YYYY-MM-DD | Company | Mode | Rep</code> → Attach CTA button → Verify custom branding.</div></label>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: TEAM CALIBRATION LOG ==================== -->
-    <section id="tab-history" class="tab-panel">
-      <div class="cat-grid" id="teamKpiGrid">
-        <div class="card cat-card"><div class="cat-label">Total Looms Audited</div><div class="cat-val" id="kpiTotal">0</div></div>
-        <div class="card cat-card"><div class="cat-label">Ready-to-Send Rate</div><div class="cat-val" id="kpiReady">0%</div></div>
-        <div class="card cat-card"><div class="cat-label">Team Avg. Score</div><div class="cat-val" id="kpiAvg">--</div></div>
-        <div class="card cat-card"><div class="cat-label">Most Common Weak Gate</div><div class="cat-val small-val" id="kpiWeak">--</div></div>
-      </div>
-
-      <div class="card mt-16">
-        <div class="card-head">
-          <h2>Team Recording History &amp; Calibration Batch</h2>
-          <div class="row-gap">
-            <button type="button" id="clearHistBtn" class="btn-ghost btn-sm danger-text">Clear Log</button>
-          </div>
-        </div>
-        <div class="scorecard-table-wrap">
-          <table class="scorecard-table">
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Rep</th>
-                <th>Prospect</th>
-                <th>Mode</th>
-                <th>Length</th>
-                <th>Score</th>
-                <th>Verdict</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="historyBody">
-              <tr><td colspan="8" class="empty-cell">No recordings audited yet. Run your first audit in the "Analyze Recording" tab.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+    </div>
   </main>
 
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./live-check.js"></script>
 </body>
 </html>

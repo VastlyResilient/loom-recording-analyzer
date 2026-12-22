@@ -1,15 +1,24 @@
-# Loom Recording Analyzer — Team QA Studio
+# Live Loom Readiness Check — Team Pre-Flight Studio
 
-**Live Web App (Zero Setup, Runs 100% in Browser):**
+**Live HTTPS App (Zero Installs, Zero Uploads):**
 👉 **https://vastlyresilient.github.io/loom-recording-analyzer/**
 
-Audit your team's Loom sales recordings directly in Chrome/Safari against the combined 10-Point QA Playbook synthesized from Hoani Taylor (2026 Cold Loom Strategy), Jackson Bardsley (High-Status Sales Looms), Ravi Abuvala (12 8-Figure Loom Tips), ItsKeaton / Frankie (5-Min Async Closer), Vidyard benchmarks, the Yale Audio Credibility Study, Kahneman Pattern Interrupt, and Sweller Cognitive Load Theory.
+A strict **real-time live check** for sales teams to verify everything *before* hitting Record in Loom — built directly from the combined checklists of Hoani Taylor, Jackson Bardsley, Ravi Abuvala, ItsKeaton/Frankie, Vidyard, Yale Audio Credibility, Kahneman Pattern Interrupt, and Sweller Cognitive Load Theory.
 
-## Features (Zero Commands, Zero Installs)
-- **Live Pre-Flight Camera & Mic Check:** Real-time eye-level Rule-of-Thirds overlay, lens eye-contact beacon, front-lighting & backlighting silhouette monitor, live mic level gauge, and interactive 8-step Loom setup checklist.
-- **100% Browser-Native Recording Analyzer:** Drop any `.mp4`, `.mov`, or `.webm` video (processed privately in your browser — never uploaded to any third-party server):
-  - **Audio DSP (Web Audio + 1024-pt FFT):** Loudness, clipping, SNR, Yale vocal warmth vs. tinny-mic check, vocal dynamics, and exact dead-air timestamps for Loom Split & Trim.
-  - **Visual Computer Vision (Canvas):** 6 chronological storyboard keyframes, face/subject exposure, backlighting trap detection, focus sharpness, visual clutter / cognitive load, motion stability, and screen-share + webcam bubble vs. camera-only layout verification.
-  - **Transcript Psychology Audit:** Paste Loom's 1-click transcript to check first-5-second pattern interrupt, prospect name/company personalization, filler-word rate, WPM pace, You-vs-I ratio, plain-English outcomes vs. jargon, high-status CTA vs. needy closers, and Mode 3 price/buy-step checks.
-- **Optional Gemini 2.5 Flash Vision + Audio Deep Audit:** Enter a Gemini API key (stored only in your own browser) to auto-transcribe audio AND visually grade direct lens eye contact, eye-level camera angle, background tidiness, wardrobe match, browser tab hygiene, vocal tonality, and generate custom rewritten Opening Hook & Closing CTA lines.
-- **Team Calibration Log & 1-Click Slack Coaching Note:** Review scores side-by-side and copy formatted coaching cards straight to Slack.
+## What It Checks Live (In Real Time)
+1. **Live Camera, Lighting & Background:**
+   - Eye-level Rule-of-Thirds overlay + direct lens gaze beacon
+   - Real-time **Front Face Lighting**, **Backlight Silhouette Trap**, **Background Clutter**, **Lens Sharpness**, and **Posture Stability (Bobblehead)** sensors
+   - Optional 1-click **Gemini AI Snapshot** check for camera height, messy room (beds/laundry), and dress code
+2. **Live Microphone & Yale Audio Credibility:**
+   - Built-in vs. external mic/AirPods warning
+   - Live audio waveform, clipping detector, **3-second Quiet Room Noise Floor test**, and real-time **Yale Vocal Warmth vs. Tinny Mic** check
+3. **Live Speech & Script Dry-Run (Browser Web Speech API):**
+   - Practice your pitch out loud and watch **6 live checklist gates** update in real time:
+     - First 5-second pattern interrupt (flags weak openers)
+     - Prospect Name & Company personalization
+     - Live WPM pace (`130–165` target) & live mode timer (`60–90s` or `3–5 min`)
+     - Live filler-word counter (`um`, `uh`, `like`, `basically`)
+     - Outcomes vs. agency jargon + Prospect Focus (`You` vs. `I/We`)
+     - High-status CTA vs. needy closer detection
+4. **Mandatory 8-Step Loom Checklist + 1-Click Slack Check-In**
