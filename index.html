@@ -3,359 +3,213 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Avatar &amp; Loom Studio — Live Face Scan, Edge Light &amp; Recorder</title>
+  <title>StarWell Recording Studio — Simple AEO &amp; Avatar Capture</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- macOS-Style Full-Viewport Studio Edge Light Ring (illuminates your face via screen; NEVER burned into recording) -->
-  <div id="edgeLightFrame" class="edge-light-frame active" aria-hidden="true"></div>
-
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-mark">STUDIO</div>
-        <div>
-          <h1>AI Avatar &amp; Loom Live Studio</h1>
-          <p class="subtitle">Edge Light · 478-Pt Face &amp; Emotion Scan · Audio DSP · Direct 1080p Recording</p>
-        </div>
+        <div class="brand-dot"></div>
+        <h1>StarWell Recording Studio</h1>
       </div>
-
-      <div class="readiness-pill-wrap">
-        <div id="masterStatusPill" class="master-pill idle">
-          <span class="pulse-dot"></span>
-          <span id="masterStatusText">Start Camera to Begin Live Scan</span>
-        </div>
-        <button type="button" id="copyReadyBtn" class="btn-ghost btn-sm">Copy Slack Check-In</button>
+      <div class="step-nav" id="stepNav">
+        <span class="step-pill active" data-step="1">1. Quick Setup</span>
+        <span class="step-sep">→</span>
+        <span class="step-pill" data-step="2">2. Record</span>
+        <span class="step-sep">→</span>
+        <span class="step-pill" data-step="3">3. Save for AI Agent</span>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- ==================== MODE + EDGE LIGHT STUDIO BAR ==================== -->
-    <section class="card studio-bar">
-      <div class="studio-bar-row">
-        <div class="mode-pills" id="modeGrid">
-          <button type="button" class="mode-pill active" data-mode="avatar_master">
-            <strong>🤖 AI Avatar Master</strong>
-            <span>2–3 min · Picture-Perfect Twin</span>
-          </button>
-          <button type="button" class="mode-pill" data-mode="cold_audit">
-            <strong>Mode 1: Cold Audit</strong>
-            <span>60–90s · Calm Peer</span>
-          </button>
-          <button type="button" class="mode-pill" data-mode="warm_intro">
-            <strong>Mode 2: Warm Intro</strong>
-            <span>45–90s · High-Status</span>
-          </button>
-          <button type="button" class="mode-pill" data-mode="async_closer">
-            <strong>Mode 3: Async Closer</strong>
-            <span>3–5 min · Outcome + Price</span>
-          </button>
+    <!-- ==================== STEP 1: WHERE TO RECORD & MAC EDGE LIGHT ==================== -->
+    <section id="step-1" class="step-screen active">
+      <div class="welcome-card card">
+        <div class="eyebrow">30-SECOND PREP · BUILT FOR OFFICE SWAP &amp; AI AVATAR REPLICATION</div>
+        <h2>Let's get a crisp, picture-perfect take on your first try.</h2>
+        <p class="lead">
+          Record once right here following a realistic local AEO website audit. Our AI agent will use this clean take to clone your voice &amp; face, place you into an executive office setting, and personalize future outreach videos automatically.
+        </p>
+
+        <div class="prep-grid">
+          <div class="prep-box">
+            <div class="prep-num">1</div>
+            <h3>Where to Sit (For Clean Office Swap)</h3>
+            <p>Sit in front of a <strong>plain, tidy wall</strong> — never with a bright window behind you. Wear a <strong>solid shirt</strong> that contrasts with the wall (e.g., navy/charcoal against a light wall) so AI swaps your background with zero halo.</p>
+          </div>
+          <div class="prep-box">
+            <div class="prep-num">2</div>
+            <h3>Turn On Your Mac's Built-In Edge Light</h3>
+            <p>Once your camera opens on the next screen, click the <strong>green camera icon in your top Mac menu bar</strong> → turn <strong>Edge Light ON</strong>. Keep <em>Portrait</em> and <em>Background</em> <strong>OFF</strong> so your hair stays razor-sharp.</p>
+          </div>
+          <div class="prep-box">
+            <div class="prep-num">3</div>
+            <h3>Eye-Level &amp; Quiet Room</h3>
+            <p>Prop your MacBook on books so the lens sits at <strong>eye level</strong>. Record in a quiet room (carpets/curtains, AC off) using <strong>AirPods or a USB mic</strong> — never the built-in laptop mic if you have one.</p>
+          </div>
         </div>
 
-        <!-- macOS Edge Light Controls -->
-        <div class="edge-controls">
-          <div class="edge-head">
-            <label class="switch-label">
-              <input type="checkbox" id="edgeLightToggle" checked />
-              <span>💡 Edge Light</span>
-            </label>
-            <button type="button" id="fullscreenBtn" class="btn-ghost btn-xs" title="Expand Edge Light across entire monitor">⛶ Fullscreen</button>
+        <div class="picker-bar">
+          <div class="picker-group">
+            <label>Who is recording today?</label>
+            <div class="speaker-toggle" id="speakerToggle">
+              <button type="button" class="seg-btn active" data-speaker="Dan">Dan</button>
+              <button type="button" class="seg-btn" data-speaker="RJ">RJ</button>
+              <button type="button" class="seg-btn" data-speaker="Custom">Other Team Member</button>
+            </div>
+            <input type="text" id="customNameInput" class="hidden mt-8" placeholder="Enter your first name..." />
           </div>
-          <div class="edge-sliders">
-            <label title="Brightness">
-              <span>Bright</span>
-              <input type="range" id="edgeBright" min="25" max="100" value="88" />
-            </label>
-            <label title="Ring Width">
-              <span>Size</span>
-              <input type="range" id="edgeWidth" min="20" max="110" value="58" />
-            </label>
-            <div class="temp-btns" id="tempBtns">
-              <button type="button" class="temp-dot" data-color="#ffffff" style="background:#ffffff" title="Daylight 5600K"></button>
-              <button type="button" class="temp-dot active" data-color="#fff7e6" style="background:#fff7e6" title="Studio Neutral 4500K"></button>
-              <button type="button" class="temp-dot" data-color="#ffe2b5" style="background:#ffe2b5" title="Warm Golden 3200K"></button>
+
+          <div class="picker-group">
+            <label for="sampleCompanyInput">Sample company you're reviewing <span class="muted">(for realistic practice)</span></label>
+            <input type="text" id="sampleCompanyInput" value="Air Care" placeholder="e.g. Air Care" />
+          </div>
+        </div>
+
+        <div class="start-row">
+          <button type="button" id="enterStudioBtn" class="btn-primary btn-lg">Open Camera &amp; Start Studio →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: SIMPLE LIVE RECORDING STUDIO ==================== -->
+    <section id="step-2" class="step-screen">
+      <!-- Subtle Mac Built-In Edge Light Reminder Bar (dismissible once checked!) -->
+      <div id="macEdgeBanner" class="mac-banner">
+        <div class="mac-banner-left">
+          <span class="mac-green-icon">🎥</span>
+          <span>
+            <strong>Mac Built-In Edge Light:</strong> Click the <strong>green camera icon</strong> in your top-right Mac menu bar → switch <strong>Edge Light ON</strong> (keep <em>Portrait</em> &amp; <em>Background</em> OFF for clean office swapping).
+          </span>
+        </div>
+        <button type="button" id="dismissMacBanner" class="btn-ghost btn-xs">Got it ✓</button>
+      </div>
+
+      <div class="studio-layout">
+        <!-- LEFT: CLEAN CAMERA VIEW + ONE QUIET SMART CUE -->
+        <div class="camera-col">
+          <div class="camera-frame">
+            <video id="liveVideo" autoplay playsinline muted></video>
+            <canvas id="sampleCanvas" hidden></canvas>
+
+            <!-- Clean, Generous Framing Guide (NEVER crops head!) -->
+            <div class="guide-layer" id="guideLayer">
+              <div class="lens-dot" id="lensDot">▲ CAMERA LENS</div>
+              <svg class="silhouette-svg" viewBox="0 0 160 90" preserveAspectRatio="none">
+                <!-- Safe headroom ceiling at 10% -->
+                <line x1="20" y1="9" x2="140" y2="9" stroke="rgba(255,255,255,0.35)" stroke-width="0.45" stroke-dasharray="2 2" />
+                <!-- Centered generous head + shoulders guide -->
+                <ellipse cx="80" cy="40" rx="14.5" ry="18.5" fill="none" stroke="rgba(255,255,255,0.38)" stroke-width="0.55" stroke-dasharray="2.5 2" />
+                <path d="M 45 90 C 49 67, 62 62, 80 62 C 98 62, 111 67, 115 90" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="0.55" stroke-dasharray="2.5 2" />
+              </svg>
+            </div>
+
+            <!-- ONE Calm Live Whisper Pill (only speaks up when something needs attention) -->
+            <div class="whisper-bar">
+              <div id="whisperPill" class="whisper-pill ok">
+                <span class="whisper-dot"></span>
+                <span id="whisperText">Starting camera &amp; smart framing check...</span>
+              </div>
+              <div id="recBadge" class="rec-badge hidden">● REC <span id="recTimer">00:00</span></div>
+            </div>
+
+            <!-- 3-2-1 Countdown -->
+            <div id="countdownOverlay" class="countdown-overlay hidden">
+              <span id="countdownNum">3</span>
+              <p>Look at the lens · Relax your shoulders · Soft smile</p>
+            </div>
+          </div>
+
+          <!-- Minimal Bottom Studio Control Strip (Only 3 clear controls!) -->
+          <div class="studio-controls card">
+            <div class="controls-left">
+              <button type="button" id="recordBtn" class="btn-record">● Start Recording</button>
+              <button type="button" id="backPrepBtn" class="btn-ghost btn-sm">← Prep</button>
+            </div>
+            <div class="controls-right">
+              <div class="mic-live-wrap" title="Live microphone level">
+                <span class="mic-icon">🎙️</span>
+                <div class="mic-bar-track"><div id="micLevelBar" class="mic-bar-fill"></div></div>
+              </div>
+              <select id="micSelect" class="compact-select" title="Choose Microphone"><option value="">Default Mic</option></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: INTERACTIVE AEO WEBSITE AUDIT TELEPROMPTER & SCREEN FOLLOW-THROUGH -->
+        <aside class="script-col card">
+          <div class="script-header">
+            <div>
+              <span class="scene-counter" id="sceneCounter">SCENE 1 OF 6</span>
+              <h3 id="sceneTitle">Live Website Hook</h3>
+            </div>
+            <span id="gazeCueBadge" class="gaze-badge lens">👀 Look at Camera Lens</span>
+          </div>
+
+          <!-- Realistic Mini Screen Follow-Through Preview (shows what's on the prospect's screen for THIS scene!) -->
+          <div class="mock-audit-screen" id="mockScreen"></div>
+
+          <!-- Clean, Large-Print Natural Spoken Script (Aligned with Dan/RJ AEO Skill + Locked Carnegie/Hormozi Scene 4!) -->
+          <div class="teleprompter-box">
+            <p id="scriptLine" class="script-line"></p>
+            <p id="deliveryTip" class="delivery-tip"></p>
+          </div>
+
+          <!-- Simple Scene Stepper (Click or press Spacebar / Right Arrow) -->
+          <div class="scene-nav">
+            <button type="button" id="prevSceneBtn" class="btn-ghost btn-sm">← Back</button>
+            <div class="scene-dots" id="sceneDots"></div>
+            <button type="button" id="nextSceneBtn" class="btn-primary btn-sm">Next Beat →</button>
+          </div>
+          <p class="hotkey-hint">Tip: Press <strong>Spacebar</strong> or <strong>→</strong> as you move through each beat — glance naturally at the screen preview when cued.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: REVIEW & EXPORT FOR AI AGENT ==================== -->
+    <section id="step-3" class="step-screen">
+      <div class="card review-card">
+        <div class="review-head">
+          <div>
+            <div class="eyebrow">TAKE COMPLETE · RAW CLEAN CAPTURE (ZERO OVERLAYS)</div>
+            <h2 id="reviewHeadline">Your Studio Master is Ready</h2>
+          </div>
+          <span id="reviewBadge" class="status-pill pass">✓ Ready for AI Avatar &amp; Office Swap</span>
+        </div>
+
+        <div class="review-grid">
+          <div>
+            <video id="playbackVideo" class="playback-video" controls playsinline></video>
+            <p id="reviewFileMeta" class="small-copy mt-8"></p>
+          </div>
+
+          <div class="review-summary">
+            <h3>AI Agent Readiness Summary</h3>
+            <div id="reviewChecks" class="review-checks"></div>
+
+            <div class="export-stack mt-16">
+              <button type="button" id="downloadAllBtn" class="btn-primary btn-lg">⬇ Save All 3 Files for AI Agent</button>
+              <div class="export-sub-row">
+                <a id="dlVideoLink" class="btn-ghost btn-sm" download="master.mp4">Video (.mp4)</a>
+                <a id="dlAudioLink" class="btn-ghost btn-sm" download="voice_44k.wav">Clean Voice (.wav)</a>
+                <a id="dlJsonLink" class="btn-ghost btn-sm" download="agent_dissect.json">Agent Map (.json)</a>
+              </div>
+              <p class="small-copy">
+                Hand these 3 files directly to Antigravity (<code>starwell-ai-avatars</code> / <code>Dan</code> or <code>RJ AEO Skill</code>). The JSON map includes exact scene timestamps, your best clean anchor frame for office swapping, and speech-pause cut points.
+              </p>
+            </div>
+
+            <div class="mt-16">
+              <button type="button" id="recordAgainBtn" class="btn-ghost">🔄 Record Another Take</button>
             </div>
           </div>
         </div>
       </div>
     </section>
-
-    <!-- ==================== MAIN LIVE WORKSPACE ==================== -->
-    <div class="studio-grid mt-16">
-      <!-- LEFT COLUMN: CAMERA STAGE + DIRECT RECORDER + SENSORS -->
-      <div class="stack">
-        <section class="card">
-          <div class="card-head">
-            <div>
-              <h2>Live Studio Camera &amp; Direct Recorder</h2>
-              <p class="small-copy" id="faceAgentStatus">Edge Light stays ON while recording · Clean raw 1080p capture (zero overlays burned in)</p>
-            </div>
-            <div class="btn-row">
-              <button type="button" id="toggleCamBtn" class="btn-primary btn-sm">Start Camera &amp; Face Scan</button>
-              <button type="button" id="recordBtn" class="btn-record btn-sm" disabled>● Record Master Video</button>
-            </div>
-          </div>
-
-          <!-- Device Selectors + Visual HUD Toggles -->
-          <div class="device-row">
-            <div class="field">
-              <label for="camSelect">Camera <span id="resChip" class="badge badge-muted">1080p Target</span></label>
-              <select id="camSelect"><option value="">Default Camera</option></select>
-            </div>
-            <div class="field">
-              <label for="micSelect">Microphone <span id="micTypeBadge" class="badge badge-muted">Check Input</span></label>
-              <select id="micSelect"><option value="">Default Microphone</option></select>
-            </div>
-          </div>
-
-          <div class="hud-toggles mt-10">
-            <label class="mini-check"><input type="checkbox" id="toggleMesh" checked /> Show 478-Pt Face Mesh</label>
-            <label class="mini-check"><input type="checkbox" id="toggleGuides" checked /> Show Headroom &amp; Eye Zone</label>
-            <label class="mini-check"><input type="checkbox" id="toggleStudioAudio" checked /> Raw Studio Audio (Best for Voice Cloning)</label>
-            <label class="mini-check"><input type="checkbox" id="toggleCountdown" checked /> 3-2-1 Countdown</label>
-          </div>
-
-          <!-- Studio Camera Preview Stage -->
-          <div class="camera-stage mt-10">
-            <video id="liveVideo" autoplay playsinline muted></video>
-            <canvas id="meshCanvas"></canvas>
-            <canvas id="sampleCanvas" hidden></canvas>
-
-            <!-- Fixed Avatar-Safe Framing Guide (Generous Headroom — NEVER crops head!) -->
-            <div class="cam-overlay" id="camOverlay">
-              <div class="lens-beacon">▲ LOOK DIRECTLY AT CAMERA LENS ▲</div>
-              <div class="headroom-ceiling"><span>KEEP TOP OF HAIR BELOW THIS LINE</span></div>
-              <div class="eye-zone-band"><span>IDEAL EYE ZONE (FULL HEAD + SHOULDERS)</span></div>
-              <svg class="bust-guide" viewBox="0 0 160 90" preserveAspectRatio="none">
-                <ellipse cx="80" cy="39" rx="14.5" ry="18.5" fill="none" stroke="rgba(74,222,128,0.42)" stroke-width="0.6" stroke-dasharray="2.5 2" />
-                <path d="M 46 90 C 50 67, 63 62, 80 62 C 97 62, 110 67, 114 90" fill="none" stroke="rgba(74,222,128,0.35)" stroke-width="0.6" stroke-dasharray="2.5 2" />
-              </svg>
-              <div class="live-hud">
-                <span id="hudRecBadge" class="hud-chip rec-chip hidden">● REC <strong id="recTimerHud">00:00</strong></span>
-                <span id="hudCoachTip" class="hud-chip">Start camera to activate 478-pt AI Face Scan Agent</span>
-              </div>
-            </div>
-
-            <!-- 3-2-1 Countdown Overlay -->
-            <div id="countdownOverlay" class="countdown-overlay hidden">
-              <span id="countdownNum">3</span>
-              <small>Lock eyes on lens · Relax shoulders · Micro-smile</small>
-            </div>
-
-            <!-- Idle Placeholder -->
-            <div id="camPlaceholder" class="cam-placeholder">
-              <div>
-                <div class="ph-icon">💡 📷 🤖</div>
-                <p>Click <strong>"Start Camera &amp; Face Scan"</strong> to activate 478-point facial mapping, emotion tracking, lighting symmetry, audio DSP &amp; direct 1080p recording.</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- 6 Live Camera, Lighting & Audio Sensors -->
-          <div class="sensor-grid mt-14">
-            <div class="sensor-card" id="sHeadroom">
-              <div class="sensor-top"><span>Headroom &amp; Center</span><strong id="vHeadroom">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="bHeadroom"></div></div>
-              <small id="hHeadroom">Prevents cropped hair &amp; off-center framing</small>
-            </div>
-
-            <div class="sensor-card" id="sLight">
-              <div class="sensor-top"><span>Front Light &amp; Symmetry</span><strong id="vLight">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="bLight"></div></div>
-              <small id="hLight">Even exposure across both cheeks</small>
-            </div>
-
-            <div class="sensor-card" id="sBacklight">
-              <div class="sensor-top"><span>Backlight &amp; BG Clutter</span><strong id="vBacklight">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="bBacklight"></div></div>
-              <small id="hBacklight">Clean room &amp; no bright window behind</small>
-            </div>
-
-            <div class="sensor-card" id="sGaze">
-              <div class="sensor-top"><span>Iris Lens Gaze Lock</span><strong id="vGaze">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="bGaze"></div></div>
-              <small id="hGaze">Tracks eyes locked on camera lens</small>
-            </div>
-
-            <div class="sensor-card" id="sPose">
-              <div class="sensor-top"><span>3D Head Pose (Y/P/R)</span><strong id="vPose">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="bPose"></div></div>
-              <small id="hPose">Eye-level lens &amp; steady shoulders</small>
-            </div>
-
-            <div class="sensor-card" id="sAudio">
-              <div class="sensor-top"><span>Mic &amp; Yale Tone</span><strong id="vAudio">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="bAudio"></div></div>
-              <small id="hAudio">Speak to test broadcast vocal warmth</small>
-            </div>
-          </div>
-
-          <!-- Live Waveform + Quiet Room Noise Floor Test -->
-          <div class="audio-strip mt-12">
-            <canvas id="waveCanvas" width="600" height="48"></canvas>
-            <div class="audio-strip-controls">
-              <button type="button" id="noiseTestBtn" class="btn-ghost btn-sm" disabled>Run 3-Sec Quiet Room Test</button>
-              <span id="noiseTestResult" class="hint">Stay quiet for 3s to check room echo / AC hum (critical for AI voice cloning)</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- INSTANT POST-TAKE REVIEW & DOWNLOAD CARD (Appears right after clicking Stop Recording) -->
-        <section id="takeReviewCard" class="card take-review-card hidden">
-          <div class="card-head">
-            <div>
-              <h2>🎬 Recorded Master Take Ready</h2>
-              <p class="small-copy" id="takeMetaLine">Clean raw studio capture — zero UI overlays or face mesh burned in</p>
-            </div>
-            <span id="takeVerdictBadge" class="badge badge-pass">STUDIO MASTER READY</span>
-          </div>
-
-          <video id="playbackVideo" class="playback-video" controls playsinline></video>
-
-          <div class="take-stats-grid mt-12" id="takeStatsGrid"></div>
-
-          <div class="take-actions mt-14">
-            <a id="downloadVideoBtn" class="btn-primary" download="AI_Avatar_Master.mp4">⬇ Download Studio Video</a>
-            <button type="button" id="downloadTranscriptBtn" class="btn-ghost btn-sm">⬇ Download Transcript (.txt)</button>
-            <button type="button" id="newTakeBtn" class="btn-ghost btn-sm">🔄 Record New Take</button>
-          </div>
-        </section>
-      </div>
-
-      <!-- RIGHT COLUMN: FACE SCAN EMOTION ENGINE + LIVE SPEECH CHECKER + CUE CARD -->
-      <div class="stack">
-        <!-- LIVE FACE SCAN AGENT: EMOTIONS & 52-BLENDSHAPE TELEMETRY -->
-        <section class="card">
-          <div class="card-head">
-            <div>
-              <h2>🤖 Live Face Scan &amp; Emotion Agent</h2>
-              <p class="small-copy">478-Point Mesh + 52 ARKit Blendshapes (real-time avatar cloning telemetry)</p>
-            </div>
-            <span id="emotionBadge" class="badge badge-muted">Waiting for Face</span>
-          </div>
-
-          <div class="emotion-bars">
-            <div class="emo-row">
-              <span>Warmth / Micro-Smile</span>
-              <div class="bar-track"><div class="bar-fill" id="ebWarmth"></div></div>
-              <strong id="evWarmth">--%</strong>
-            </div>
-            <div class="emo-row">
-              <span>Calm Brow (Low Stress)</span>
-              <div class="bar-track"><div class="bar-fill" id="ebCalm"></div></div>
-              <strong id="evCalm">--%</strong>
-            </div>
-            <div class="emo-row">
-              <span>Eye Alertness</span>
-              <div class="bar-track"><div class="bar-fill" id="ebAlert"></div></div>
-              <strong id="evAlert">--%</strong>
-            </div>
-            <div class="emo-row">
-              <span>Lip Articulation (Lip-Sync)</span>
-              <div class="bar-track"><div class="bar-fill" id="ebLip"></div></div>
-              <strong id="evLip">--%</strong>
-            </div>
-          </div>
-
-          <div class="pose-strip mt-12">
-            <div class="pose-pill"><span>Yaw (L/R)</span><strong id="pYaw">0°</strong></div>
-            <div class="pose-pill"><span>Pitch (Up/Dn)</span><strong id="pPitch">0°</strong></div>
-            <div class="pose-pill"><span>Roll (Tilt)</span><strong id="pRoll">0°</strong></div>
-            <div class="pose-pill"><span>L / R Light</span><strong id="pSym">--</strong></div>
-          </div>
-
-          <!-- Optional 1-Click AI Frame Inspection -->
-          <details class="ai-box mt-12">
-            <summary>
-              <span>✨ Optional: 1-Click Gemini Frame Audit (Room Tidiness &amp; Wardrobe)</span>
-              <span id="aiBadge" class="badge badge-muted">Optional</span>
-            </summary>
-            <div class="ai-box-body">
-              <div class="ai-inline">
-                <input type="password" id="geminiKey" placeholder="Gemini API Key (AIza...)" autocomplete="off" />
-                <button type="button" id="aiSnapBtn" class="btn-secondary btn-sm" disabled>Inspect Frame</button>
-              </div>
-              <div id="aiSnapResult" class="ai-snap-result hidden mt-10"></div>
-            </div>
-          </details>
-        </section>
-
-        <!-- LIVE SPEECH & SCRIPT DRY-RUN CHECKER -->
-        <section class="card">
-          <div class="card-head">
-            <div>
-              <h2>🎙️ Live Speech &amp; Script Check</h2>
-              <p class="small-copy">Auto-tracks live as you practice OR during recording</p>
-            </div>
-            <div class="timer-pill" id="liveTimer">00:00</div>
-          </div>
-
-          <div class="row-3">
-            <div class="field">
-              <label for="repName">Speaker Name</label>
-              <input type="text" id="repName" placeholder="e.g. Alex" />
-            </div>
-            <div class="field">
-              <label for="prospectName">Prospect First Name</label>
-              <input type="text" id="prospectName" placeholder="(Optional)" />
-            </div>
-            <div class="field">
-              <label for="prospectCompany">Prospect Company</label>
-              <input type="text" id="prospectCompany" placeholder="(Optional)" />
-            </div>
-          </div>
-
-          <div class="speech-controls mt-10">
-            <button type="button" id="toggleSpeechBtn" class="btn-ghost btn-sm">🎙️ Test Speech Only</button>
-            <button type="button" id="resetSpeechBtn" class="btn-ghost btn-sm">Clear</button>
-            <span id="speechSupportNote" class="hint"></span>
-          </div>
-
-          <div class="speech-kpi-grid mt-10">
-            <div class="mini-stat" id="kpiWpmBox"><span>Pace</span><strong id="kpiWpm">-- WPM</strong><small>130–165</small></div>
-            <div class="mini-stat" id="kpiFillerBox"><span>Fillers</span><strong id="kpiFillers">0</strong><small>um, uh, like</small></div>
-            <div class="mini-stat" id="kpiYouBox"><span>"You" Focus</span><strong id="kpiYou">--%</strong><small>Target ≥40%</small></div>
-            <div class="mini-stat" id="kpiTimeBox"><span>Target</span><strong id="kpiTarget">2–3 min</strong><small id="kpiTimeHint">Ready</small></div>
-          </div>
-
-          <div class="live-gates mt-10" id="liveSpeechGates">
-            <div class="gate-row" id="gateHook"><span class="badge badge-muted">WAIT</span><div><strong>Opening Hook:</strong> <span class="gate-detail">Start speaking — skip weak pleasantries &amp; stay natural.</span></div></div>
-            <div class="gate-row" id="gateFillers"><span class="badge badge-muted">WAIT</span><div><strong>Zero Filler Stumbles:</strong> <span class="gate-detail">Tracking "um", "uh", "like", "you know", "basically"...</span></div></div>
-            <div class="gate-row" id="gateOutcome"><span class="badge badge-muted">WAIT</span><div><strong>Clarity &amp; Outcomes:</strong> <span class="gate-detail">Plain Grade-5 English, crisp articulation, zero jargon.</span></div></div>
-            <div class="gate-row" id="gateCta"><span class="badge badge-muted">WAIT</span><div><strong>Confident Close / Neutral Pause:</strong> <span class="gate-detail">Zero needy closers — end clean with a relaxed 2-second smile.</span></div></div>
-          </div>
-
-          <div class="field mt-10">
-            <div class="label-row">
-              <label for="liveTranscriptBox">Live Spoken Transcript</label>
-              <span id="wordCountBadge" class="hint">0 words</span>
-            </div>
-            <textarea id="liveTranscriptBox" rows="3" placeholder="Spoken words appear live here while practicing or recording..."></textarea>
-          </div>
-          <div id="liveFlagCloud" class="tag-cloud mt-10"></div>
-        </section>
-
-        <!-- GLANCEABLE CUE CARD & AVATAR CLONING RULES -->
-        <section class="card">
-          <div class="card-head">
-            <h2 id="blueprintTitle">AI Avatar Master Recording Checklist</h2>
-            <span id="chkBadge" class="badge badge-muted">0 / 6 Ready</span>
-          </div>
-          <ol class="blueprint-list" id="blueprintList"></ol>
-          <div class="checklist-stack mt-12" id="preflightChecklist">
-            <label class="chk-item"><input type="checkbox" /> <div><strong>Edge Light ON &amp; Fullscreen</strong> — Even soft light across both sides of face</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>External Mic / AirPods Selected</strong> — Quiet room, zero fan/AC echo</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>Headroom &amp; Shoulders Clear</strong> — Top of hair below ceiling line, centered</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>Tidy Background + Solid Wardrobe</strong> — Avoid busy stripes/plaid (moiré)</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>Hands Below Chest &amp; Steady Head</strong> — Never block your mouth while talking</div></label>
-            <label class="chk-item"><input type="checkbox" /> <div><strong>1–2s Relaxed Smile Between Sentences</strong> — Gives AI Avatar clean idle &amp; blink frames</div></label>
-          </div>
-        </section>
-      </div>
-    </div>
   </main>
 
-  <script type="module" src="./live-check.js"></script>
+  <script type="module" src="./studio.js"></script>
 </body>
 </html>
