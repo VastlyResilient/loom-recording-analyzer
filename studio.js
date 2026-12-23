@@ -1,10 +1,13 @@
 /*
- * StarWell Studio — Main Controller (Nixtio UI + Dynamic Gaze Teleprompter + Auto-Save Library)
- * - Zero-scroll live recording studio with gaze-positioned captions (TOP under lens / BOTTOM for screen glance)
- * - Captions & guides are pure HTML overlays — NEVER burned into the raw 1080p recorded video!
- * - Auto-saves every completed take into IndexedDB under the active user profile (Dan / RJ / custom)
- *   along with lossless 44.1kHz PCM WAV voice file & AI Agent Dissection JSON!
- * - Animated Mac Built-In Edge Light Walkthrough modal
+ * StarWell Studio — Main Controller
+ * Frontend: Ultra-simple Nixtio frosted UI + Zero-Scroll Self-Advancing Gaze Teleprompter
+ * Backend (100% silent in-browser):
+ *   - Hybrid Voice-Activity + Speech-Sync Karaoke Teleprompter (auto-changes captions on Record!)
+ *   - Quiet 478-Point Face Scan Agent (only speaks up when needed)
+ *   - Auto-Captured Full-Res 1080p Best Anchor PNG (for Office Swap + InfiniteTalk)
+ *   - Optical Lighting RGB Temp + Shirt-to-Wall Matting Contrast + Audio SNR Telemetry
+ *   - Lossless 44.1kHz PCM WAV Voice Extractor (for ElevenLabs voice cloning)
+ *   - Per-Profile IndexedDB Auto-Save Library + 4-File AI Agent Dissection Export
  */
 
 import { QuietFaceAgent } from "./face-agent.js";
@@ -22,13 +25,6 @@ import {
 const $ = (id) => document.getElementById(id);
 const faceAgent = new QuietFaceAgent();
 
-/**
- * Build bite-sized, zero-scroll teleprompter caption chunks mapped directly to
- * /Dan AEO Skill & /RJ AEO Skill (6 Brand-First V2 scenes + locked Carnegie/Hormozi Scene 4).
- * Each chunk tells the teleprompter WHERE to sit on screen:
- *   gaze: "lens"   -> floats cleanly at TOP center directly under the MacBook webcam lens!
- *   gaze: "screen" -> glides gently to BOTTOM center with a mini audit preview!
- */
 export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
   const name = (speaker || "Dan").trim();
   const c = (company || "Air Care").trim();
@@ -37,7 +33,6 @@ export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
   return [
     {
       sceneId: "s1_live_hook",
-      sceneNum: 1,
       beatLabel: "1 / 6 · Live Website Hook",
       gaze: "lens",
       text: `Hey there — ${name} here at StarWell. I just pulled up ${c}'s website and saw the reputation you've built locally.`,
@@ -45,7 +40,6 @@ export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
     },
     {
       sceneId: "s1_live_hook",
-      sceneNum: 1,
       beatLabel: "1 / 6 · Homeowner Story",
       gaze: "lens",
       text: `Picture a homeowner near you whose heat goes out tonight — they don't flip through pages anymore, they ask AI who to call.`,
@@ -53,7 +47,6 @@ export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
     },
     {
       sceneId: "s2_ai_shift",
-      sceneNum: 2,
       beatLabel: "2 / 6 · The 6% → 45% Shift",
       gaze: "screen",
       text: `Just a couple years ago, only 6% of local customers used AI to pick a company. Today that's jumped to 45% across ChatGPT, Perplexity, and Google AI.`,
@@ -64,7 +57,6 @@ export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
     },
     {
       sceneId: "s2_ai_shift",
-      sceneNum: 2,
       beatLabel: "2 / 6 · Top 3 Cutoff",
       gaze: "screen",
       text: `And AI only recommends the top three local companies — everyone else disappears from the answer.`,
@@ -75,7 +67,6 @@ export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
     },
     {
       sceneId: "s3_five_questions",
-      sceneNum: 3,
       beatLabel: "3 / 6 · 5 Real Customer Questions",
       gaze: "screen",
       text: `We asked AI five real questions your local customers actually ask. On four out of five, callers never even see ${c} — not because your work isn't great, just because AI can't read your site yet.`,
@@ -86,7 +77,6 @@ export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
     },
     {
       sceneId: "s4_carnegie_hormozi",
-      sceneNum: 4,
       beatLabel: "4 / 6 · How We Fix It (Carnegie + Hormozi)",
       gaze: "lens",
       text: `You're busy keeping homes comfortable, and we'd love to see ${c} get the calls it's earned. We see exactly what's missing, and we'll handle everything.`,
@@ -94,7 +84,6 @@ export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
     },
     {
       sceneId: "s4_carnegie_hormozi",
-      sceneNum: 4,
       beatLabel: "4 / 6 · Zero Effort · Zero Risk",
       gaze: "lens",
       text: `Each service gets its own local page, we answer the questions neighbors ask, and your website, Google profile, and reviews all match. Zero effort, zero risk, and AI ranks ${c} higher faster than most agencies can.`,
@@ -102,7 +91,6 @@ export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
     },
     {
       sceneId: "s5_before_after",
-      sceneNum: 5,
       beatLabel: "5 / 6 · Before → After Phone",
       gaze: "screen",
       text: `Next time a homeowner asks AI who to call, ${c} shows up right at number one with your reviews and number ready to tap — turning into real bookings and steady calls.`,
@@ -113,13 +101,42 @@ export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
     },
     {
       sceneId: "s6_invite_cta",
-      sceneNum: 6,
       beatLabel: "6 / 6 · Warm CTA + 2s Smile",
       gaze: "lens",
       text: `I put together a quick free one-page custom plan for ${c}. Just reply "yes" and I'll send it right over — appreciate your time.`,
       miniAudit: null,
     },
   ];
+}
+
+/**
+ * Pure helper: advance karaoke word index based on spoken transcript tail.
+ * Exported so Node unit tests can verify fuzzy speech matching cleanly.
+ */
+export function matchSpokenWordProgress(captionText, spokenTail, currentWordIdx = 0) {
+  const capWords = captionText
+    .split(/\s+/)
+    .map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, ""))
+    .filter(Boolean);
+  const spokenWords = (spokenTail || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 2);
+  if (!capWords.length || !spokenWords.length) return currentWordIdx;
+
+  let best = currentWordIdx;
+  const recent = spokenWords.slice(-8);
+  // Look forward within a small window (+6 words) so repeated words don't jump too far
+  const maxScan = Math.min(capWords.length - 1, currentWordIdx + 7);
+  for (let i = currentWordIdx; i <= maxScan; i++) {
+    const cw = capWords[i];
+    if (cw.length < 3) continue;
+    if (recent.some((sw) => sw === cw || (cw.length >= 5 && sw.startsWith(cw.slice(0, 4))))) {
+      best = Math.max(best, i + 1);
+    }
+  }
+  return Math.min(capWords.length, best);
 }
 
 function esc(str) {
@@ -145,6 +162,15 @@ const state = {
   company: "Air Care",
   chunks: [],
   chunkIdx: 0,
+  autoCue: true,
+  // Karaoke self-advance tracker for the current chunk
+  wordProgress: 0,      // float word index (0..words.length)
+  chunkWords: [],       // raw display words of active chunk
+  chunkEnteredMs: 0,
+  isSpeakingNow: false,
+  holdingFinalSmile: false,
+  autoTickTimer: null,
+
   edgeModalShownThisSession: false,
   stream: null,
   audioCtx: null,
@@ -180,6 +206,7 @@ async function switchView(viewName) {
     state.company = $("companyInput").value.trim() || "Air Care";
     state.chunks = buildTeleprompterChunks(state.profile, state.company);
     state.chunkIdx = 0;
+    state.holdingFinalSmile = false;
     renderTeleprompter();
     await startCamera();
     if (!state.edgeModalShownThisSession) {
@@ -235,16 +262,26 @@ async function refreshCounts() {
   rb.classList.toggle("hidden", count === 0);
 }
 
-/* ==================== DYNAMIC GAZE-POSITIONED TELEPROMPTER ==================== */
+/* ==================== SELF-ADVANCING GAZE TELEPROMPTER ==================== */
 function renderTeleprompter() {
   const ch = state.chunks[state.chunkIdx];
   if (!ch) return;
 
+  state.chunkWords = ch.text.split(/\s+/);
+  state.wordProgress = 0;
+  state.chunkEnteredMs = Date.now();
+
   const box = $("liveTeleprompter");
-  box.className = `teleprompter ${ch.gaze === "lens" ? "pos-top" : "pos-bottom"}`;
+  box.className = `teleprompter ${ch.gaze === "lens" ? "pos-top" : "pos-bottom"} ${state.recording ? "" : "idle-preview"}`;
   $("tpGazeTag").textContent = ch.gaze === "lens" ? "▲ LOOK AT CAMERA LENS" : "▼ GLANCE AT SCREEN PREVIEW";
   $("tpBeatLabel").textContent = ch.beatLabel;
-  $("tpCaptionText").textContent = ch.text;
+
+  $("tpCaptionText").innerHTML = state.chunkWords
+    .map((w, i) => `<span class="tp-word" data-wi="${i}">${esc(w)}</span>`)
+    .join(" ");
+
+  const pb = $("tpProgressBar");
+  if (pb) pb.style.width = "0%";
 
   const auditEl = $("tpMiniAudit");
   if (ch.miniAudit && ch.miniAudit.length) {
@@ -260,6 +297,19 @@ function renderTeleprompter() {
   document.querySelectorAll(".sp-dot").forEach((d) => {
     d.addEventListener("click", () => goToChunk(Number(d.dataset.idx)));
   });
+}
+
+function paintKaraokeProgress() {
+  const total = Math.max(1, state.chunkWords.length);
+  const idx = Math.floor(state.wordProgress);
+  const spans = $("tpCaptionText").querySelectorAll(".tp-word");
+  spans.forEach((el, i) => {
+    el.classList.toggle("spoken", i < idx);
+    el.classList.toggle("current", i === idx);
+  });
+  const pct = Math.min(100, Math.round((state.wordProgress / total) * 100));
+  const pb = $("tpProgressBar");
+  if (pb) pb.style.width = `${pct}%`;
 }
 
 function goToChunk(idx) {
@@ -278,7 +328,53 @@ function goToChunk(idx) {
   renderTeleprompter();
 }
 
-/* ==================== CAMERA, MIC & QUIET FACE SCAN AGENT ==================== */
+/**
+ * Voice-Activity-Aware Auto-Flow Tick (runs every 100ms while recording + Auto-Flow ON).
+ * Only advances while the user is actually speaking (pauses naturally if they take a breath!),
+ * and automatically moves to the next caption the moment they finish the line.
+ */
+function startAutoCaptionFlow() {
+  stopAutoCaptionFlow();
+  const WORDS_PER_SEC = 2.45; // natural ~147 WPM conversational StarWell pace
+  state.autoTickTimer = setInterval(() => {
+    if (!state.recording || !state.autoCue || state.holdingFinalSmile) return;
+    const total = state.chunkWords.length;
+    if (!total) return;
+
+    // Advance smoothly while speaking, or very gently (0.35x) if quiet after 2s so it never freezes on quiet mics
+    const elapsedInChunk = (Date.now() - state.chunkEnteredMs) / 1000;
+    if (state.isSpeakingNow) {
+      state.wordProgress = Math.min(total + 0.8, state.wordProgress + WORDS_PER_SEC * 0.1);
+    } else if (elapsedInChunk > 2.2 && state.wordProgress > 1) {
+      state.wordProgress = Math.min(total + 0.8, state.wordProgress + WORDS_PER_SEC * 0.035);
+    }
+
+    paintKaraokeProgress();
+
+    // Auto-switch to next caption once line finishes!
+    if (state.wordProgress >= total + 0.55) {
+      if (state.chunkIdx < state.chunks.length - 1) {
+        goToChunk(state.chunkIdx + 1);
+      } else {
+        // Finished final CTA! Cue a clean 2-second closed-mouth smile for AI Avatar anchor & auto-save!
+        state.holdingFinalSmile = true;
+        $("tpGazeTag").textContent = "✓ PERFECT — HOLD A CALM 2s SMILE";
+        $("tpCaptionText").innerHTML = '<span class="tp-word spoken">Saving your studio master in 2 seconds…</span>';
+        $("tpProgressBar").style.width = "100%";
+        setTimeout(() => {
+          if (state.recording) stopRecording();
+        }, 2100);
+      }
+    }
+  }, 100);
+}
+
+function stopAutoCaptionFlow() {
+  if (state.autoTickTimer) clearInterval(state.autoTickTimer);
+  state.autoTickTimer = null;
+}
+
+/* ==================== CAMERA, AUDIO & SILENT GENIUS BACKEND ==================== */
 async function populateMics() {
   try {
     const devs = await navigator.mediaDevices.enumerateDevices();
@@ -289,6 +385,40 @@ async function populateMics() {
       '<option value="">Default Mic</option>';
     if (cur) $("micSelect").value = cur;
   } catch {}
+}
+
+/**
+ * Silent optical sampler: extracts average face key-light RGB color temperature +
+ * shirt-to-wall matting contrast so our AI agent can match executive office lighting!
+ */
+function sampleOpticalProfile(rgba, sw, sh) {
+  const avgRgb = (x0, x1, y0, y1) => {
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let y = y0; y < y1; y += 2) {
+      for (let x = x0; x < x1; x += 2) {
+        const i = (y * sw + x) * 4;
+        r += rgba[i]; g += rgba[i + 1]; b += rgba[i + 2]; n++;
+      }
+    }
+    return [Math.round(r / Math.max(1, n)), Math.round(g / Math.max(1, n)), Math.round(b / Math.max(1, n))];
+  };
+  const faceRgb = avgRgb(Math.floor(sw * 0.42), Math.floor(sw * 0.58), Math.floor(sh * 0.28), Math.floor(sh * 0.52));
+  const shirtRgb = avgRgb(Math.floor(sw * 0.40), Math.floor(sw * 0.60), Math.floor(sh * 0.74), Math.floor(sh * 0.94));
+  const wallRgb = avgRgb(4, Math.floor(sw * 0.22), 8, Math.floor(sh * 0.65));
+  const contrastDelta = Math.round(
+    Math.sqrt((shirtRgb[0] - wallRgb[0]) ** 2 + (shirtRgb[1] - wallRgb[1]) ** 2 + (shirtRgb[2] - wallRgb[2]) ** 2)
+  );
+  return { faceRgb, shirtRgb, wallRgb, contrastDelta };
+}
+
+function captureFullResAnchorBlob() {
+  const vid = $("liveVideo");
+  if (!vid || vid.readyState < 2) return Promise.resolve(null);
+  const c = document.createElement("canvas");
+  c.width = vid.videoWidth || 1280;
+  c.height = vid.videoHeight || 720;
+  c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height);
+  return new Promise((resolve) => c.toBlob((blob) => resolve(blob), "image/png"));
 }
 
 async function startCamera() {
@@ -314,7 +444,6 @@ async function startCamera() {
     const at = stream.getAudioTracks()[0];
     if (at?.getSettings?.().deviceId) $("micSelect").value = at.getSettings().deviceId;
 
-    // Lossless 44.1kHz PCM audio tap + live mic LED
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     const ctx = new AudioCtx({ sampleRate: 44100 });
     state.audioCtx = ctx;
@@ -337,7 +466,6 @@ async function startCamera() {
     };
     state.scriptNode = proc;
 
-    // Start Quiet Face Agent silently
     faceAgent.init();
 
     const sCanvas = $("sampleCanvas");
@@ -364,7 +492,7 @@ async function startCamera() {
             wEl.classList.remove("hidden");
           }
           if (state.recording && state.takeLog && scan.faceDetected) {
-            logTakeSample(scan);
+            logTakeSample(scan, rgba, 160, 90);
           }
         }
       }
@@ -384,17 +512,20 @@ async function startCamera() {
         if (Math.abs(v) > peak) peak = Math.abs(v);
       }
       const db = 20 * Math.log10(Math.sqrt(sq / timeBuf.length + 1e-12) + 1e-12);
+      state.isSpeakingNow = db > -40;
+
       const led = $("micLed");
-      led.className = `mic-led ${peak > 0.94 ? "clip" : db > -40 ? "live" : ""}`;
+      led.className = `mic-led ${peak > 0.94 ? "clip" : state.isSpeakingNow ? "live" : ""}`;
 
       if (state.recording && state.takeLog) {
+        state.takeLog.audio.db_samples.push(+db.toFixed(1));
         if (peak > 0.94) state.takeLog.audio.clip_events++;
         const now = Date.now();
         if (db < -42) {
           if (!silenceStart) silenceStart = now;
         } else if (silenceStart) {
           const gap = (now - silenceStart) / 1000;
-          if (gap >= 0.42) {
+          if (gap >= 0.40) {
             state.takeLog.audio.speech_pauses_sec.push({
               center_sec: +(((silenceStart + now) / 2 - state.recStartMs) / 1000).toFixed(2),
               duration_sec: +gap.toFixed(2),
@@ -412,6 +543,7 @@ async function startCamera() {
 
 function stopCamera() {
   if (state.recording) stopRecording();
+  stopAutoCaptionFlow();
   if (state.rafId) cancelAnimationFrame(state.rafId);
   if (state.micTimer) clearInterval(state.micTimer);
   if (state.scriptNode) { try { state.scriptNode.disconnect(); } catch {} }
@@ -425,7 +557,7 @@ function stopCamera() {
   state.analyser = null;
 }
 
-function logTakeSample(scan) {
+function logTakeSample(scan, rgba, sw, sh) {
   const tSec = +((Date.now() - state.recStartMs) / 1000).toFixed(2);
   const log = state.takeLog;
   log.frames_scanned++;
@@ -435,8 +567,17 @@ function logTakeSample(scan) {
   if (scan.gazeOk) log.gaze_pass++;
   log.wall_uniformity_sum += scan.wallUniformity;
   log.light_sym_sum += scan.lightSymDelta;
-  if (scan.anchorScore > log.best_anchor.score && tSec >= 1.5) {
+
+  if (log.frames_scanned % 10 === 1) {
+    log.optical = sampleOpticalProfile(rgba, sw, sh);
+  }
+
+  // Silently snapshot a full-res 1080p PNG whenever we hit a new cleanest anchor frame!
+  if (scan.anchorScore > log.best_anchor.score && tSec >= 1.2) {
     log.best_anchor = { sec: tSec, score: scan.anchorScore, yaw: scan.yaw, pitch: scan.pitch, emotion: scan.emotion };
+    captureFullResAnchorBlob().then((blob) => {
+      if (blob && state.takeLog === log) log.anchorBlob = blob;
+    });
   }
 }
 
@@ -513,11 +654,16 @@ function beginCapture() {
   state.pcmBuffers = [];
   state.liveTranscript = "";
   state.chunkIdx = 0;
+  state.holdingFinalSmile = false;
+  state.recording = true;
+  state.recStartMs = Date.now();
   renderTeleprompter();
 
   const thumb = captureThumbnail();
   state.takeLog = {
     thumbnailDataUrl: thumb,
+    anchorBlob: null,
+    optical: null,
     frames_scanned: 0,
     headroom_pass: 0,
     light_pass: 0,
@@ -527,10 +673,11 @@ function beginCapture() {
     light_sym_sum: 0,
     best_anchor: { sec: 2.0, score: 0, yaw: 0, pitch: 0, emotion: "warm_calm" },
     scene_markers: [{ scene_id: state.chunks[0].sceneId, beat_label: state.chunks[0].beatLabel, expected_gaze: state.chunks[0].gaze, start_sec: 0 }],
-    audio: { sample_rate: state.pcmSampleRate, clip_events: 0, speech_pauses_sec: [] },
+    audio: { sample_rate: state.pcmSampleRate, clip_events: 0, speech_pauses_sec: [], db_samples: [] },
   };
+  captureFullResAnchorBlob().then((b) => { if (b && state.takeLog && !state.takeLog.anchorBlob) state.takeLog.anchorBlob = b; });
 
-  // Records STRICTLY from raw camera/mic stream — captions are NEVER burned in!
+  // Captures strictly from raw camera + mic stream — ZERO captions or overlays ever burned in!
   const opts = { videoBitsPerSecond: 10_000_000, audioBitsPerSecond: 192_000 };
   if (mime) opts.mimeType = mime;
   const rec = new MediaRecorder(state.stream, opts);
@@ -539,13 +686,14 @@ function beginCapture() {
   rec.onstop = () => autoSaveCompletedTake();
   rec.start(400);
 
-  state.recording = true;
-  state.recStartMs = Date.now();
   $("recordBtn").classList.add("recording");
   $("recordBtnLabel").textContent = "Finish & Save";
   $("recLivePill").classList.remove("hidden");
 
-  // Silent background speech recognition (for Agent JSON + auto-advancing captions smoothly!)
+  // Start automatic self-changing captions!
+  startAutoCaptionFlow();
+
+  // Live speech recognition booster: pulls karaoke highlight forward in real time as they speak
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SR) {
     try {
@@ -553,22 +701,21 @@ function beginCapture() {
       sr.continuous = true;
       sr.interimResults = true;
       sr.lang = "en-US";
-      let lastAutoAdvanceMs = Date.now();
       sr.onresult = (ev) => {
-        let latestText = "";
+        let latest = "";
         for (let i = ev.resultIndex; i < ev.results.length; i++) {
           const piece = ev.results[i][0].transcript;
-          latestText += piece + " ";
+          latest += piece + " ";
           if (ev.results[i].isFinal) state.liveTranscript += piece + " ";
         }
-        // Smart auto-advance when speaker finishes the last 2 keywords of the current caption!
-        const cur = state.chunks[state.chunkIdx];
-        if (cur && state.chunkIdx < state.chunks.length - 1 && Date.now() - lastAutoAdvanceMs > 2800) {
-          const tailWords = cur.text.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter((w) => w.length > 3).slice(-2);
-          const spoken = latestText.toLowerCase();
-          if (tailWords.length && tailWords.every((w) => spoken.includes(w))) {
-            lastAutoAdvanceMs = Date.now();
-            goToChunk(state.chunkIdx + 1);
+        if (state.autoCue && state.recording && !state.holdingFinalSmile) {
+          const cur = state.chunks[state.chunkIdx];
+          if (cur) {
+            const matched = matchSpokenWordProgress(cur.text, latest, Math.floor(state.wordProgress));
+            if (matched > state.wordProgress) {
+              state.wordProgress = matched;
+              paintKaraokeProgress();
+            }
           }
         }
       };
@@ -586,6 +733,7 @@ function beginCapture() {
 function stopRecording() {
   if (!state.recording) return;
   state.recording = false;
+  stopAutoCaptionFlow();
   if (state.recTimer) clearInterval(state.recTimer);
   state.recTimer = null;
   if (state.speechRec) { try { state.speechRec.stop(); } catch {} state.speechRec = null; }
@@ -612,8 +760,15 @@ async function autoSaveCompletedTake() {
   const gazePct = Math.round((log.gaze_pass / n) * 100);
   const wallUniformity = Math.round(log.wall_uniformity_sum / n);
   const lightSym = Math.round(log.light_sym_sum / n);
+
+  // Silent Audio SNR calculation for ElevenLabs voice cloning
+  const dbs = [...log.audio.db_samples].sort((a, b) => a - b);
+  const noiseFloorDb = dbs.length ? dbs[Math.floor(dbs.length * 0.12)] : -50;
+  const speechDb = dbs.length ? dbs[Math.floor(dbs.length * 0.85)] : -18;
+  const snrDb = +(Math.max(0, speechDb - noiseFloorDb)).toFixed(1);
   const readyForAvatar = headroomPct >= 75 && lightPct >= 70 && log.audio.clip_events === 0;
 
+  // Compute <=55s natural pause splits for InfiniteTalk v2 zero-drift pipeline
   const splits = [];
   let lastCut = 0;
   for (const p of log.audio.speech_pauses_sec) {
@@ -625,7 +780,7 @@ async function autoSaveCompletedTake() {
   const s2 = log.scene_markers.find((m) => m.scene_id === "s2_ai_shift");
 
   const agentPack = {
-    schema: "starwell_avatar_master_v2",
+    schema: "starwell_avatar_master_v3",
     speaker: state.profile,
     sample_company: state.company,
     recorded_at: new Date().toISOString(),
@@ -633,15 +788,25 @@ async function autoSaveCompletedTake() {
     avatar_pipeline_hints: {
       intro_end_sec: s2 ? s2.start_sec : Math.min(14, durationSec * 0.2),
       best_anchor_frame: log.best_anchor,
+      has_1080p_anchor_png: Boolean(log.anchorBlob),
       recommended_infinitetalk_splits_sec: splits,
-      office_swap_readiness: {
+      office_swap_optics: {
         wall_uniformity_score: wallUniformity,
         lighting_symmetry_delta: lightSym,
-        headroom_clear_pct: headroomPct,
+        shirt_wall_contrast_delta: log.optical?.contrastDelta ?? null,
+        face_key_light_rgb: log.optical?.faceRgb ?? null,
         ready_for_office_swap: readyForAvatar && wallUniformity >= 55,
       },
+      elevenlabs_voice_readiness: {
+        sample_rate_hz: state.pcmSampleRate,
+        estimated_snr_db: snrDb,
+        noise_floor_db: noiseFloorDb,
+        speech_level_db: speechDb,
+        clip_events: log.audio.clip_events,
+        ready_for_voice_clone: snrDb >= 16 && log.audio.clip_events === 0,
+      },
     },
-    quality_summary: { headroom_pct: headroomPct, lighting_pct: lightPct, scene_gaze_pct: gazePct, audio_clip_events: log.audio.clip_events },
+    quality_summary: { headroom_pct: headroomPct, lighting_pct: lightPct, scene_gaze_pct: gazePct, audio_snr_db: snrDb, audio_clip_events: log.audio.clip_events },
     scene_markers: log.scene_markers,
     audio_pauses_sec: log.audio.speech_pauses_sec,
     spoken_transcript: state.liveTranscript.trim(),
@@ -661,6 +826,7 @@ async function autoSaveCompletedTake() {
     videoBlob,
     videoExt,
     wavBlob,
+    anchorBlob: log.anchorBlob || null,
     agentPack,
   };
 
@@ -680,7 +846,7 @@ async function renderLibrary() {
     grid.innerHTML = `
       <div class="lib-empty">
         <p style="font-size:15px;font-weight:600;color:#111521;margin:0 0 6px;">No recordings saved for ${esc(state.profile)} yet</p>
-        <p style="margin:0 0 16px;">Every take you record automatically saves right here with its lossless voice WAV &amp; AI Agent map.</p>
+        <p style="margin:0 0 16px;">Every take auto-saves here cleanly with its lossless voice WAV, 1080p best anchor frame &amp; AI Agent map.</p>
         <button type="button" class="obsidian-pill" id="emptyStartBtn">🎬 Record First Take</button>
       </div>
     `;
@@ -716,7 +882,7 @@ async function renderLibrary() {
     el.addEventListener("click", () => openPlayerModal(byId.get(el.dataset.play)));
   });
   grid.querySelectorAll("[data-dl]").forEach((el) => {
-    el.addEventListener("click", () => downloadAll3Files(byId.get(el.dataset.dl)));
+    el.addEventListener("click", () => downloadAllAgentFiles(byId.get(el.dataset.dl)));
   });
   grid.querySelectorAll("[data-del]").forEach((el) => {
     el.addEventListener("click", async () => {
@@ -738,25 +904,22 @@ function triggerDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-function downloadAll3Files(rec) {
+function downloadAllAgentFiles(rec) {
   if (!rec) return;
   const slug = `${rec.profile.replace(/[^a-zA-Z0-9]+/g, "_")}_${(rec.company || "AEO").replace(/[^a-zA-Z0-9]+/g, "_")}_${new Date(rec.createdAt).toISOString().slice(0, 10)}`;
   if (rec.videoBlob) triggerDownload(rec.videoBlob, `${slug}.${rec.videoExt || "mp4"}`);
-  if (rec.wavBlob) setTimeout(() => triggerDownload(rec.wavBlob, `${slug}_voice_44k.wav`), 300);
+  if (rec.wavBlob) setTimeout(() => triggerDownload(rec.wavBlob, `${slug}_voice_44k.wav`), 280);
+  if (rec.anchorBlob) setTimeout(() => triggerDownload(rec.anchorBlob, `${slug}_best_anchor.png`), 560);
   if (rec.agentPack) {
     const jBlob = new Blob([JSON.stringify(rec.agentPack, null, 2)], { type: "application/json" });
-    setTimeout(() => triggerDownload(jBlob, `${slug}_agent_map.json`), 600);
+    setTimeout(() => triggerDownload(jBlob, `${slug}_agent_map.json`), 840);
   }
-  showToast("Downloading Video + 44.1kHz Voice WAV + Agent JSON...");
+  showToast("Downloading Video + 44.1kHz WAV + Best Anchor PNG + Agent JSON...");
 }
 
-/* ==================== MODALS (EDGE LIGHT ANIMATION & PLAYER) ==================== */
-function openEdgeModal() {
-  $("edgeModal").classList.remove("hidden");
-}
-function closeEdgeModal() {
-  $("edgeModal").classList.add("hidden");
-}
+/* ==================== MODALS ==================== */
+function openEdgeModal() { $("edgeModal").classList.remove("hidden"); }
+function closeEdgeModal() { $("edgeModal").classList.add("hidden"); }
 
 function openPlayerModal(rec) {
   if (!rec) return;
@@ -774,11 +937,11 @@ function openPlayerModal(rec) {
   const q = rec.agentPack?.quality_summary || {};
   const anc = rec.agentPack?.avatar_pipeline_hints?.best_anchor_frame;
   $("pmStats").innerHTML = [
-    `<span class="pm-chip ${rec.readyForAvatar ? "pass" : ""}">${rec.readyForAvatar ? "✓ AI Avatar & Office-Swap Ready" : "⚠ Review Lighting/Framing"}</span>`,
+    `<span class="pm-chip ${rec.readyForAvatar ? "pass" : ""}">${rec.readyForAvatar ? "✓ AI Avatar & Office-Swap Ready" : "⚠ Check Lighting/Framing"}</span>`,
     `<span class="pm-chip">Headroom ${q.headroom_pct ?? "--"}%</span>`,
     `<span class="pm-chip">Lighting ${q.lighting_pct ?? "--"}%</span>`,
-    `<span class="pm-chip">Eye Flow ${q.scene_gaze_pct ?? "--"}%</span>`,
-    anc ? `<span class="pm-chip">Best Anchor: ${anc.sec}s</span>` : "",
+    `<span class="pm-chip">Audio SNR ${q.audio_snr_db ?? "--"} dB</span>`,
+    anc ? `<span class="pm-chip">Best Anchor: ${anc.sec}s ${rec.anchorBlob ? "(PNG ✓)" : ""}</span>` : "",
   ].join("");
 
   $("playerModal").classList.remove("hidden");
@@ -796,7 +959,6 @@ if (typeof document !== "undefined") {
     state.profile = getActiveProfile();
     await syncProfileUI();
 
-    // Navigation bindings
     document.querySelectorAll("[data-view]").forEach((el) => {
       el.addEventListener("click", () => switchView(el.dataset.view));
     });
@@ -807,7 +969,6 @@ if (typeof document !== "undefined") {
     $("libNewRecBtn").addEventListener("click", () => switchView("record"));
     $("pillLibrary").addEventListener("click", () => switchView("library"));
 
-    // Profile menu
     $("profilePillBtn").addEventListener("click", (e) => {
       e.stopPropagation();
       $("profileMenu").classList.toggle("hidden");
@@ -822,11 +983,10 @@ if (typeof document !== "undefined") {
         $("profileMenu").classList.add("hidden");
         await syncProfileUI();
         if (state.view === "library") await renderLibrary();
-        showToast(`Added & switched to ${state.profile}`);
+        showToast(`Switched to ${state.profile}`);
       }
     });
 
-    // Animated Mac Edge Light Guide modal triggers
     [$("railEdgeGuideBtn"), $("cardEdgeLight"), $("dockEdgeBtn"), $("pillEdgeGuide"), $("studioEdgeBtn")].forEach((btn) => {
       btn?.addEventListener("click", openEdgeModal);
     });
@@ -834,10 +994,15 @@ if (typeof document !== "undefined") {
     $("skipEdgeModal").addEventListener("click", closeEdgeModal);
     $("confirmEdgeDone").addEventListener("click", () => {
       closeEdgeModal();
-      showToast("Mac Edge Light ready — let's record!");
+      showToast("Mac Edge Light ready — press Start Recording!");
     });
 
-    // Studio recording & teleprompter controls
+    $("autoCueToggle").addEventListener("click", () => {
+      state.autoCue = !state.autoCue;
+      $("autoCueToggle").classList.toggle("on", state.autoCue);
+      $("autoCueToggle").textContent = state.autoCue ? "Auto-Flow ON" : "Manual (Space)";
+    });
+
     $("recordBtn").addEventListener("click", toggleRecording);
     $("micSelect").addEventListener("change", () => { if (state.stream && !state.recording) startCamera(); });
     $("prevChunkBtn").addEventListener("click", () => goToChunk(state.chunkIdx - 1));
@@ -856,9 +1021,8 @@ if (typeof document !== "undefined") {
       }
     });
 
-    // Player modal
     $("closePlayerModal").addEventListener("click", closePlayerModal);
-    $("pmDownloadAll").addEventListener("click", () => downloadAll3Files(state.activePlayerRecord));
+    $("pmDownloadAll").addEventListener("click", () => downloadAllAgentFiles(state.activePlayerRecord));
     $("pmDeleteBtn").addEventListener("click", async () => {
       if (!state.activePlayerRecord) return;
       if (!confirm("Delete this recording permanently?")) return;

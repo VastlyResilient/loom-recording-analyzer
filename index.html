@@ -155,7 +155,7 @@
                 <path d="M 46 90 C 50 67, 63 62, 80 62 C 97 62, 110 67, 114 90" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.5" stroke-dasharray="2.5 2" />
               </svg>
 
-              <!-- LIVE GAZE-POSITIONED TELEPROMPTER (Glides smoothly to TOP under camera lens OR BOTTOM for screen review — NEVER captured in video!) -->
+              <!-- LIVE GAZE-POSITIONED SELF-ADVANCING TELEPROMPTER (NEVER captured in video!) -->
               <div id="liveTeleprompter" class="teleprompter pos-top">
                 <div class="tp-top-row">
                   <span id="tpGazeTag" class="tp-gaze-tag">▲ LOOK AT CAMERA LENS</span>
@@ -163,6 +163,7 @@
                 </div>
                 <div id="tpCaptionText" class="tp-caption-text"></div>
                 <div id="tpMiniAudit" class="tp-mini-audit hidden"></div>
+                <div class="tp-progress-track"><div id="tpProgressBar" class="tp-progress-fill"></div></div>
               </div>
 
               <!-- QUIET FACE AGENT WHISPER (Completely hidden unless something truly needs attention!) -->
@@ -201,7 +202,7 @@
                 <button type="button" id="prevChunkBtn" class="icon-circle-sm" title="Previous Caption (←)">←</button>
                 <div id="sceneProgressPills" class="scene-progress-pills"></div>
                 <button type="button" id="nextChunkBtn" class="icon-circle-sm" title="Next Caption (Space / →)">→</button>
-                <span class="space-hint">Space = Next Line</span>
+                <button type="button" id="autoCueToggle" class="auto-pill on" title="Captions self-advance automatically while recording">Auto-Flow ON</button>
               </div>
 
               <div class="sd-right">
@@ -303,7 +304,7 @@
       <video id="pmVideo" class="pm-video" controls playsinline></video>
       <div id="pmStats" class="pm-stats"></div>
       <div class="modal-actions">
-        <button type="button" id="pmDownloadAll" class="obsidian-pill">⬇ Download All 3 AI Agent Files</button>
+        <button type="button" id="pmDownloadAll" class="obsidian-pill">⬇ Download AI Agent Pack (4 Files)</button>
         <button type="button" id="pmDeleteBtn" class="ghost-pill danger-pill">Delete Recording</button>
       </div>
     </div>
