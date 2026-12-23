@@ -1,111 +1,123 @@
 /*
- * StarWell Simple Recording Studio — Guided AEO + AI Avatar Capture
- * Built directly around /Dan AEO Skill, /RJ AEO Skill, and /starwell-ai-avatars:
- *  - Step 1: Plain location & office-swap prep + Mac Built-In Edge Light guide
- *  - Step 2: Clean 16:9 studio capture + 1 quiet smart face cue (only speaks when needed!)
- *            + Scene-by-scene 6-Beat AEO Teleprompter & Visual Screen Follow-Through
- *            + Scene-aware eye gaze tracking (Lens on Scenes 1/4/6, Screen Glance on 2/3/5)
- *  - Step 3: Clean 3-file AI Agent Dissection Export:
- *            1) Raw 1080p Studio Video (.mp4 / .webm)
- *            2) Lossless 44.1kHz PCM Voice Track (.wav) for ElevenLabs cloning
- *            3) Agent Dissection Map (.json) with scene timestamps, intro_end_sec,
- *               best_anchor_sec (for office swap + InfiniteTalk), and pause split points!
+ * StarWell Studio — Main Controller (Nixtio UI + Dynamic Gaze Teleprompter + Auto-Save Library)
+ * - Zero-scroll live recording studio with gaze-positioned captions (TOP under lens / BOTTOM for screen glance)
+ * - Captions & guides are pure HTML overlays — NEVER burned into the raw 1080p recorded video!
+ * - Auto-saves every completed take into IndexedDB under the active user profile (Dan / RJ / custom)
+ *   along with lossless 44.1kHz PCM WAV voice file & AI Agent Dissection JSON!
+ * - Animated Mac Built-In Edge Light Walkthrough modal
  */
 
 import { QuietFaceAgent } from "./face-agent.js";
+import {
+  saveRecording,
+  listRecordingsByProfile,
+  countRecordingsByProfile,
+  deleteRecording,
+  getSavedProfiles,
+  addSavedProfile,
+  getActiveProfile,
+  setActiveProfile,
+} from "./storage.js";
 
 const $ = (id) => document.getElementById(id);
 const faceAgent = new QuietFaceAgent();
 
-export function buildAeoScenes(speakerName = "Dan", company = "Air Care") {
+/**
+ * Build bite-sized, zero-scroll teleprompter caption chunks mapped directly to
+ * /Dan AEO Skill & /RJ AEO Skill (6 Brand-First V2 scenes + locked Carnegie/Hormozi Scene 4).
+ * Each chunk tells the teleprompter WHERE to sit on screen:
+ *   gaze: "lens"   -> floats cleanly at TOP center directly under the MacBook webcam lens!
+ *   gaze: "screen" -> glides gently to BOTTOM center with a mini audit preview!
+ */
+export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
+  const name = (speaker || "Dan").trim();
   const c = (company || "Air Care").trim();
-  const name = (speakerName || "Dan").trim();
+  const domain = `${c.toLowerCase().replace(/[^a-z0-9]+/g, "")}.com`;
+
   return [
     {
-      id: "s1_live_hook",
-      title: "Live Website Hook",
+      sceneId: "s1_live_hook",
+      sceneNum: 1,
+      beatLabel: "1 / 6 · Live Website Hook",
       gaze: "lens",
-      gazeLabel: "👀 Look at Camera Lens",
-      line: `Hey there — ${name} here at StarWell. I just pulled up ${c}'s website and saw the reputation you've built locally. Now picture a homeowner in your area whose heat goes out tonight — they don't flip through pages anymore, they ask AI who to call.`,
-      tip: "Warm, relaxed peer tone — like talking to one business owner. Full-screen intro for your AI Avatar.",
-      screenHtml: `
-        <div class="mock-top"><span>LIVE SITE REVIEWED ✓</span><span>${esc(c.toLowerCase().replace(/\s+/g, ""))}.com</span></div>
-        <div class="mock-pill green">★ 4.9 Verified Local Reputation · ${esc(c)}</div>
-        <div class="mock-pill mt-8">🏠 Homeowner asks AI: "Best local company near me tonight?"</div>
-      `,
+      text: `Hey there — ${name} here at StarWell. I just pulled up ${c}'s website and saw the reputation you've built locally.`,
+      miniAudit: null,
     },
     {
-      id: "s2_ai_shift",
-      title: "The 6% → 45% AI Shift",
-      gaze: "screen",
-      gazeLabel: "💻 Glance at Screen → Lens",
-      line: `Just a couple years ago, only 6% of local customers used AI to pick a company. Today that's jumped to 45% across ChatGPT, Perplexity, and Google AI — and AI only names the top three. Everyone else disappears.`,
-      tip: "Glance briefly at the 6% → 45% jump, then glance back to the lens on 'everyone else disappears.'",
-      screenHtml: `
-        <div class="mock-top"><span>BRIGHTLOCAL U.S. STUDY</span><span>7.5× JUMP</span></div>
-        <div class="mock-stat-row">
-          <div class="mock-bar gray">6% Before</div>
-          <div class="mock-bar green">45% Ask AI Today</div>
-        </div>
-        <div class="mock-pill red">Top 3 Local Competitors Named · ${esc(c)} Cut Off</div>
-      `,
-    },
-    {
-      id: "s3_five_questions",
-      title: "5 Real Customer Questions",
-      gaze: "screen",
-      gazeLabel: "💻 Glance at Screen",
-      line: `We asked AI five real questions your local customers actually ask every week. On four out of five, callers never even see ${c} — not because your work isn't great, just because AI can't read what's on your site yet.`,
-      tip: "Subtle natural nod while reviewing the 5 questions — never blame them, their work is already great.",
-      screenHtml: `
-        <div class="mock-top"><span>5 REAL LOCAL QUESTIONS</span><span>4 OF 5 MISSED</span></div>
-        <div class="mock-pill-list">
-          <div class="mock-pill red">✗ Emergency repair near me tonight?</div>
-          <div class="mock-pill red">✗ Most trusted local installer with warranties?</div>
-          <div class="mock-pill green">✓ ${esc(c)} direct brand search</div>
-        </div>
-      `,
-    },
-    {
-      id: "s4_carnegie_hormozi",
-      title: "How We Fix It (Carnegie + Hormozi)",
+      sceneId: "s1_live_hook",
+      sceneNum: 1,
+      beatLabel: "1 / 6 · Homeowner Story",
       gaze: "lens",
-      gazeLabel: "👀 Look at Camera Lens",
-      line: `You're busy keeping homes comfortable, and we'd love to see ${c} get the calls it's earned. We see exactly what's missing, and we'll handle everything. Each service gets its own local page, we answer the questions neighbors ask, and your website, Google profile, and reviews all match. Zero effort, zero risk, and AI ranks ${c} higher faster than most agencies can.`,
-      tip: "LOCKED 5-BEAT PEER FAVOR: Look straight into the lens, calm & humble, zero hype, zero jargon.",
-      screenHtml: `
-        <div class="mock-top"><span>LOCAL AI SIGNAL MAP</span><span>ZERO EFFORT · ZERO RISK</span></div>
-        <div class="mock-pill-list">
-          <div class="mock-pill">1. Dedicated local service pages</div>
-          <div class="mock-pill">2. Real neighbor Q&amp;A answers</div>
-          <div class="mock-pill green">3. Website + Google + Reviews matched → 5 of 5 ✓</div>
-        </div>
-      `,
+      text: `Picture a homeowner near you whose heat goes out tonight — they don't flip through pages anymore, they ask AI who to call.`,
+      miniAudit: null,
     },
     {
-      id: "s5_before_after",
-      title: "Before → After Result",
+      sceneId: "s2_ai_shift",
+      sceneNum: 2,
+      beatLabel: "2 / 6 · The 6% → 45% Shift",
       gaze: "screen",
-      gazeLabel: "💻 Glance at Screen → Lens",
-      line: `So the next time a homeowner pulls out their phone and asks AI who to call, ${c} shows up right at number one with your reviews and number ready to tap — turning into real bookings and steady local calls.`,
-      tip: "Upbeat, warm energy — glance at the #1 card, then smile back to the camera.",
-      screenHtml: `
-        <div class="mock-top"><span>ILLUSTRATIVE GOAL</span><span>#1 RECOMMENDED</span></div>
-        <div class="mock-pill green">#1 ${esc(c)} · Tap to Call · Verified Reviews</div>
-        <div class="mock-pill mt-8">More #1 local calls → Real bookings &amp; steady sales</div>
-      `,
+      text: `Just a couple years ago, only 6% of local customers used AI to pick a company. Today that's jumped to 45% across ChatGPT, Perplexity, and Google AI.`,
+      miniAudit: [
+        { label: "6% Before → 45% Ask AI Today (7.5×)", tone: "green" },
+        { label: domain, tone: "" },
+      ],
     },
     {
-      id: "s6_invite_cta",
-      title: "Warm Open Doorway CTA",
+      sceneId: "s2_ai_shift",
+      sceneNum: 2,
+      beatLabel: "2 / 6 · Top 3 Cutoff",
+      gaze: "screen",
+      text: `And AI only recommends the top three local companies — everyone else disappears from the answer.`,
+      miniAudit: [
+        { label: "3 Local Competitors Named", tone: "red" },
+        { label: `${c} Cut Off After #3`, tone: "red" },
+      ],
+    },
+    {
+      sceneId: "s3_five_questions",
+      sceneNum: 3,
+      beatLabel: "3 / 6 · 5 Real Customer Questions",
+      gaze: "screen",
+      text: `We asked AI five real questions your local customers actually ask. On four out of five, callers never even see ${c} — not because your work isn't great, just because AI can't read your site yet.`,
+      miniAudit: [
+        { label: "4 of 5 Local Callers Never See You", tone: "red" },
+        { label: "Work Is Great · AI Just Can't Read It", tone: "" },
+      ],
+    },
+    {
+      sceneId: "s4_carnegie_hormozi",
+      sceneNum: 4,
+      beatLabel: "4 / 6 · How We Fix It (Carnegie + Hormozi)",
       gaze: "lens",
-      gazeLabel: "👀 Look at Lens + 2s Smile",
-      line: `I put together a quick free one-page custom plan showing the exact steps for ${c}. Just reply "yes" and I'll send it right over — no pitch, no strings. Appreciate your time.`,
-      tip: "FINISH STRONG: After 'Appreciate your time', hold a relaxed closed-mouth smile at the lens for 2 full seconds before clicking Finish!",
-      screenHtml: `
-        <div class="mock-top"><span>FREE 1-PAGE CUSTOM PLAN</span><span>BUILT FOR ${esc(c.toUpperCase())}</span></div>
-        <div class="mock-pill green">Reply "yes" to see your free plan →</div>
-      `,
+      text: `You're busy keeping homes comfortable, and we'd love to see ${c} get the calls it's earned. We see exactly what's missing, and we'll handle everything.`,
+      miniAudit: null,
+    },
+    {
+      sceneId: "s4_carnegie_hormozi",
+      sceneNum: 4,
+      beatLabel: "4 / 6 · Zero Effort · Zero Risk",
+      gaze: "lens",
+      text: `Each service gets its own local page, we answer the questions neighbors ask, and your website, Google profile, and reviews all match. Zero effort, zero risk, and AI ranks ${c} higher faster than most agencies can.`,
+      miniAudit: null,
+    },
+    {
+      sceneId: "s5_before_after",
+      sceneNum: 5,
+      beatLabel: "5 / 6 · Before → After Phone",
+      gaze: "screen",
+      text: `Next time a homeowner asks AI who to call, ${c} shows up right at number one with your reviews and number ready to tap — turning into real bookings and steady calls.`,
+      miniAudit: [
+        { label: `#1 ${c} · Tap to Call`, tone: "green" },
+        { label: "Illustrative Goal · Steady Local Calls", tone: "green" },
+      ],
+    },
+    {
+      sceneId: "s6_invite_cta",
+      sceneNum: 6,
+      beatLabel: "6 / 6 · Warm CTA + 2s Smile",
+      gaze: "lens",
+      text: `I put together a quick free one-page custom plan for ${c}. Just reply "yes" and I'll send it right over — appreciate your time.`,
+      miniAudit: null,
     },
   ];
 }
@@ -114,17 +126,32 @@ function esc(str) {
   return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+function fmtTime(sec) {
+  const s = Math.max(0, Math.round(sec || 0));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function showToast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.add("hidden"), 2800);
+}
+
 const state = {
-  speaker: "Dan",
+  view: "home",
+  profile: "Dan",
   company: "Air Care",
-  scenes: [],
-  sceneIdx: 0,
+  chunks: [],
+  chunkIdx: 0,
+  edgeModalShownThisSession: false,
   stream: null,
   audioCtx: null,
   analyser: null,
-  pcmBuffers: [], // lossless 44.1kHz float chunks captured during recording!
-  pcmSampleRate: 44100,
   scriptNode: null,
+  pcmBuffers: [],
+  pcmSampleRate: 44100,
   rafId: null,
   micTimer: null,
   recording: false,
@@ -135,75 +162,130 @@ const state = {
   recTimer: null,
   speechRec: null,
   liveTranscript: "",
-  // Agent dissection telemetry collected cleanly during the take
   takeLog: null,
-  exports: { videoUrl: null, wavUrl: null, jsonUrl: null, baseName: "starwell_master" },
+  activePlayerRecord: null,
+  activePlayerUrls: [],
 };
 
-/* ==================== STEP NAVIGATION ==================== */
-function showStep(n) {
-  document.querySelectorAll(".step-screen").forEach((s) => s.classList.remove("active"));
-  $(`step-${n}`).classList.add("active");
-  document.querySelectorAll("#stepNav .step-pill").forEach((p) => {
-    const s = Number(p.dataset.step);
-    p.classList.remove("active", "done");
-    if (s === n) p.classList.add("active");
-    else if (s < n) p.classList.add("done");
-  });
+/* ==================== VIEW & PROFILE NAVIGATION ==================== */
+async function switchView(viewName) {
+  state.view = viewName;
+  document.querySelectorAll(".view-pane").forEach((v) => v.classList.remove("active"));
+  $(`view-${viewName}`).classList.add("active");
+
+  document.querySelectorAll(".rail-btn[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
+  document.querySelectorAll(".nav-link[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
+
+  if (viewName === "record") {
+    state.company = $("companyInput").value.trim() || "Air Care";
+    state.chunks = buildTeleprompterChunks(state.profile, state.company);
+    state.chunkIdx = 0;
+    renderTeleprompter();
+    await startCamera();
+    if (!state.edgeModalShownThisSession) {
+      state.edgeModalShownThisSession = true;
+      openEdgeModal();
+    }
+  } else {
+    if (state.stream) stopCamera();
+    if (viewName === "library") await renderLibrary();
+  }
 }
 
-/* ==================== TELEPROMPTER & SCENE FOLLOW-THROUGH ==================== */
-function renderScene() {
-  const sc = state.scenes[state.sceneIdx];
-  if (!sc) return;
+async function syncProfileUI() {
+  const p = state.profile;
+  $("activeProfileLabel").textContent = p;
+  $("heroUserName").textContent = p;
+  $("bubbleUserName").textContent = p;
+  $("libProfileTitle").textContent = p;
 
-  $("sceneCounter").textContent = `SCENE ${state.sceneIdx + 1} OF ${state.scenes.length}`;
-  $("sceneTitle").textContent = sc.title;
-  $("scriptLine").textContent = sc.line;
-  $("deliveryTip").textContent = sc.tip;
-  $("mockScreen").innerHTML = sc.screenHtml;
-
-  const gb = $("gazeCueBadge");
-  gb.textContent = sc.gazeLabel;
-  gb.className = `gaze-badge ${sc.gaze}`;
-
-  // Pulse top lens marker softly on lens-focused scenes
-  $("lensDot").classList.toggle("pulse-cue", sc.gaze === "lens");
-
-  $("prevSceneBtn").disabled = state.sceneIdx === 0;
-  $("nextSceneBtn").textContent = state.sceneIdx === state.scenes.length - 1 ? "Done (Hold 2s Smile)" : "Next Beat →";
-
-  $("sceneDots").innerHTML = state.scenes
-    .map((_, i) => `<span class="scene-dot ${i === state.sceneIdx ? "active" : ""}" data-idx="${i}"></span>`)
+  const profiles = getSavedProfiles();
+  $("profileOptions").innerHTML = profiles
+    .map(
+      (name) =>
+        `<button type="button" class="profile-opt ${name === p ? "selected" : ""}" data-profile="${esc(name)}">
+          <span>${esc(name)}</span>${name === p ? "<span>✓</span>" : ""}
+        </button>`
+    )
     .join("");
-  document.querySelectorAll(".scene-dot").forEach((dot) => {
-    dot.addEventListener("click", () => goToScene(Number(dot.dataset.idx)));
+
+  document.querySelectorAll(".profile-opt[data-profile]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      state.profile = setActiveProfile(btn.dataset.profile);
+      $("profileMenu").classList.add("hidden");
+      await syncProfileUI();
+      if (state.view === "library") await renderLibrary();
+      if (state.view === "record") {
+        state.chunks = buildTeleprompterChunks(state.profile, state.company);
+        renderTeleprompter();
+      }
+      showToast(`Switched profile to ${state.profile}`);
+    });
+  });
+
+  await refreshCounts();
+}
+
+async function refreshCounts() {
+  const count = await countRecordingsByProfile(state.profile);
+  $("topLibCount").textContent = String(count);
+  $("dockLibCount").textContent = String(count);
+  const rb = $("railLibCount");
+  rb.textContent = String(count);
+  rb.classList.toggle("hidden", count === 0);
+}
+
+/* ==================== DYNAMIC GAZE-POSITIONED TELEPROMPTER ==================== */
+function renderTeleprompter() {
+  const ch = state.chunks[state.chunkIdx];
+  if (!ch) return;
+
+  const box = $("liveTeleprompter");
+  box.className = `teleprompter ${ch.gaze === "lens" ? "pos-top" : "pos-bottom"}`;
+  $("tpGazeTag").textContent = ch.gaze === "lens" ? "▲ LOOK AT CAMERA LENS" : "▼ GLANCE AT SCREEN PREVIEW";
+  $("tpBeatLabel").textContent = ch.beatLabel;
+  $("tpCaptionText").textContent = ch.text;
+
+  const auditEl = $("tpMiniAudit");
+  if (ch.miniAudit && ch.miniAudit.length) {
+    auditEl.innerHTML = ch.miniAudit.map((m) => `<span class="mini-chip ${m.tone}">${esc(m.label)}</span>`).join("");
+    auditEl.classList.remove("hidden");
+  } else {
+    auditEl.classList.add("hidden");
+  }
+
+  $("sceneProgressPills").innerHTML = state.chunks
+    .map((_, i) => `<span class="sp-dot ${i === state.chunkIdx ? "active" : ""}" data-idx="${i}"></span>`)
+    .join("");
+  document.querySelectorAll(".sp-dot").forEach((d) => {
+    d.addEventListener("click", () => goToChunk(Number(d.dataset.idx)));
   });
 }
 
-function goToScene(idx) {
-  if (idx < 0 || idx >= state.scenes.length) return;
-  state.sceneIdx = idx;
-  if (state.recording && state.takeLog) {
-    const tSec = +((Date.now() - state.recStartMs) / 1000).toFixed(2);
+function goToChunk(idx) {
+  if (idx < 0 || idx >= state.chunks.length) return;
+  const prevScene = state.chunks[state.chunkIdx]?.sceneId;
+  state.chunkIdx = idx;
+  const next = state.chunks[idx];
+  if (state.recording && state.takeLog && next.sceneId !== prevScene) {
     state.takeLog.scene_markers.push({
-      scene_id: state.scenes[idx].id,
-      title: state.scenes[idx].title,
-      expected_gaze: state.scenes[idx].gaze,
-      start_sec: tSec,
+      scene_id: next.sceneId,
+      beat_label: next.beatLabel,
+      expected_gaze: next.gaze,
+      start_sec: +((Date.now() - state.recStartMs) / 1000).toFixed(2),
     });
   }
-  renderScene();
+  renderTeleprompter();
 }
 
-/* ==================== CAMERA, AUDIO & QUIET FACE SCAN AGENT ==================== */
+/* ==================== CAMERA, MIC & QUIET FACE SCAN AGENT ==================== */
 async function populateMics() {
   try {
     const devs = await navigator.mediaDevices.enumerateDevices();
     const mics = devs.filter((d) => d.kind === "audioinput");
     const cur = $("micSelect").value;
     $("micSelect").innerHTML =
-      mics.map((m, i) => `<option value="${esc(m.deviceId)}">${esc(m.label || `Microphone ${i + 1}`)}</option>`).join("") ||
+      mics.map((m, i) => `<option value="${esc(m.deviceId)}">${esc(m.label || `Mic ${i + 1}`)}</option>`).join("") ||
       '<option value="">Default Mic</option>';
     if (cur) $("micSelect").value = cur;
   } catch {}
@@ -229,10 +311,10 @@ async function startCamera() {
     vid.srcObject = stream;
 
     await populateMics();
-    const aTrack = stream.getAudioTracks()[0];
-    if (aTrack?.getSettings?.().deviceId) $("micSelect").value = aTrack.getSettings().deviceId;
+    const at = stream.getAudioTracks()[0];
+    if (at?.getSettings?.().deviceId) $("micSelect").value = at.getSettings().deviceId;
 
-    // Setup clean AudioContext for live mic meter + lossless WAV capture during recording
+    // Lossless 44.1kHz PCM audio tap + live mic LED
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     const ctx = new AudioCtx({ sampleRate: 44100 });
     state.audioCtx = ctx;
@@ -243,43 +325,46 @@ async function startCamera() {
     src.connect(analyser);
     state.analyser = analyser;
 
-    // Capture raw lossless Float32 mono PCM whenever recording is active
-    const processor = ctx.createScriptProcessor(4096, 1, 1);
-    const zeroGain = ctx.createGain();
-    zeroGain.gain.value = 0;
-    src.connect(processor);
-    processor.connect(zeroGain);
-    zeroGain.connect(ctx.destination);
-    processor.onaudioprocess = (e) => {
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    const zero = ctx.createGain();
+    zero.gain.value = 0;
+    src.connect(proc);
+    proc.connect(zero);
+    zero.connect(ctx.destination);
+    proc.onaudioprocess = (e) => {
       if (!state.recording) return;
-      const ch = e.inputBuffer.getChannelData(0);
-      state.pcmBuffers.push(new Float32Array(ch));
+      state.pcmBuffers.push(new Float32Array(e.inputBuffer.getChannelData(0)));
     };
-    state.scriptNode = processor;
+    state.scriptNode = proc;
 
-    // Initialize Quiet 478-Point Face Scan Agent silently
-    faceAgent.init((ok) => {
-      if (!ok) setWhisper("ok", "Camera ready — keep eyes level & press Start Recording");
-    });
+    // Start Quiet Face Agent silently
+    faceAgent.init();
 
     const sCanvas = $("sampleCanvas");
     sCanvas.width = 160;
     sCanvas.height = 90;
     const sCtx = sCanvas.getContext("2d", { willReadFrequently: true });
 
-    let lastScanMs = 0;
+    let lastScan = 0;
     const loop = (now) => {
       if (!state.stream) return;
-      if (now - lastScanMs >= 160 && vid.readyState >= 2) {
-        lastScanMs = now;
+      if (now - lastScan >= 160 && vid.readyState >= 2) {
+        lastScan = now;
         sCtx.drawImage(vid, 0, 0, 160, 90);
         const rgba = sCtx.getImageData(0, 0, 160, 90).data;
-        const expectedGaze = state.scenes[state.sceneIdx]?.gaze || "lens";
+        const expectedGaze = state.chunks[state.chunkIdx]?.gaze || "lens";
         const scan = faceAgent.scan(vid, rgba, 160, 90, expectedGaze);
         if (scan) {
-          setWhisper(scan.cue.level, scan.cue.text);
+          const wEl = $("quietWhisper");
+          if (scan.cue.quiet || !scan.cue.text) {
+            wEl.classList.add("hidden");
+          } else {
+            wEl.className = `quiet-whisper ${scan.cue.level}`;
+            $("quietWhisperText").textContent = scan.cue.text;
+            wEl.classList.remove("hidden");
+          }
           if (state.recording && state.takeLog && scan.faceDetected) {
-            recordTakeSample(scan);
+            logTakeSample(scan);
           }
         }
       }
@@ -287,9 +372,8 @@ async function startCamera() {
     };
     state.rafId = requestAnimationFrame(loop);
 
-    // Lightweight mic level bar & silence pause detection (for InfiniteTalk <=55s zero-drift cuts!)
     const timeBuf = new Float32Array(analyser.fftSize);
-    let silenceStartMs = null;
+    let silenceStart = null;
     state.micTimer = setInterval(() => {
       if (!state.analyser) return;
       state.analyser.getFloatTimeDomainData(timeBuf);
@@ -299,33 +383,30 @@ async function startCamera() {
         sq += v * v;
         if (Math.abs(v) > peak) peak = Math.abs(v);
       }
-      const rms = Math.sqrt(sq / timeBuf.length + 1e-12);
-      const db = 20 * Math.log10(rms + 1e-12);
-      const pct = Math.max(4, Math.min(100, Math.round(((db + 55) / 48) * 100)));
-      const bar = $("micLevelBar");
-      bar.style.width = `${pct}%`;
-      bar.classList.toggle("clip", peak > 0.94);
+      const db = 20 * Math.log10(Math.sqrt(sq / timeBuf.length + 1e-12) + 1e-12);
+      const led = $("micLed");
+      led.className = `mic-led ${peak > 0.94 ? "clip" : db > -40 ? "live" : ""}`;
 
       if (state.recording && state.takeLog) {
         if (peak > 0.94) state.takeLog.audio.clip_events++;
         const now = Date.now();
         if (db < -42) {
-          if (!silenceStartMs) silenceStartMs = now;
-        } else if (silenceStartMs) {
-          const gapSec = (now - silenceStartMs) / 1000;
-          if (gapSec >= 0.42) {
-            const centerSec = +(((silenceStartMs + now) / 2 - state.recStartMs) / 1000).toFixed(2);
+          if (!silenceStart) silenceStart = now;
+        } else if (silenceStart) {
+          const gap = (now - silenceStart) / 1000;
+          if (gap >= 0.42) {
             state.takeLog.audio.speech_pauses_sec.push({
-              center_sec: centerSec,
-              duration_sec: +gapSec.toFixed(2),
+              center_sec: +(((silenceStart + now) / 2 - state.recStartMs) / 1000).toFixed(2),
+              duration_sec: +gap.toFixed(2),
             });
           }
-          silenceStartMs = null;
+          silenceStart = null;
         }
       }
     }, 100);
   } catch (err) {
-    alert("Please allow Camera & Microphone access so the studio can open.\n" + err.message);
+    showToast("Please allow Camera & Mic access to record.");
+    console.error(err);
   }
 }
 
@@ -344,13 +425,7 @@ function stopCamera() {
   state.analyser = null;
 }
 
-function setWhisper(level, text) {
-  const pill = $("whisperPill");
-  pill.className = `whisper-pill ${level}`;
-  $("whisperText").textContent = text;
-}
-
-function recordTakeSample(scan) {
+function logTakeSample(scan) {
   const tSec = +((Date.now() - state.recStartMs) / 1000).toFixed(2);
   const log = state.takeLog;
   log.frames_scanned++;
@@ -360,21 +435,12 @@ function recordTakeSample(scan) {
   if (scan.gazeOk) log.gaze_pass++;
   log.wall_uniformity_sum += scan.wallUniformity;
   log.light_sym_sum += scan.lightSymDelta;
-  log.face_lum_sum += scan.faceLum;
-
-  // Track single best clean anchor frame for InfiniteTalk / Office Background Swap
   if (scan.anchorScore > log.best_anchor.score && tSec >= 1.5) {
-    log.best_anchor = {
-      sec: tSec,
-      score: scan.anchorScore,
-      yaw: scan.yaw,
-      pitch: scan.pitch,
-      emotion: scan.emotion,
-    };
+    log.best_anchor = { sec: tSec, score: scan.anchorScore, yaw: scan.yaw, pitch: scan.pitch, emotion: scan.emotion };
   }
 }
 
-/* ==================== RECORDING + LOSSLESS 44.1kHz WAV + AGENT JSON ==================== */
+/* ==================== RECORDING + AUTO-SAVE TO INDEXEDDB ==================== */
 function pickMime() {
   const list = [
     "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
@@ -387,34 +453,35 @@ function pickMime() {
 }
 
 function encodeWavBlob(floatChunks, sampleRate) {
-  const totalSamples = floatChunks.reduce((s, c) => s + c.length, 0);
-  const buf = new ArrayBuffer(44 + totalSamples * 2);
+  const total = floatChunks.reduce((s, c) => s + c.length, 0);
+  const buf = new ArrayBuffer(44 + total * 2);
   const view = new DataView(buf);
-  const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
-
-  writeStr(0, "RIFF");
-  view.setUint32(4, 36 + totalSamples * 2, true);
-  writeStr(8, "WAVE");
-  writeStr(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // mono
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, "data");
-  view.setUint32(40, totalSamples * 2, true);
-
-  let offset = 44;
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, "RIFF"); view.setUint32(4, 36 + total * 2, true);
+  ws(8, "WAVE"); ws(12, "fmt "); view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  ws(36, "data"); view.setUint32(40, total * 2, true);
+  let off = 44;
   for (const chunk of floatChunks) {
     for (let i = 0; i < chunk.length; i++) {
       const s = Math.max(-1, Math.min(1, chunk[i]));
-      view.setInt16(offset, s < 0 ? s * 32768 : s * 32767, true);
-      offset += 2;
+      view.setInt16(off, s < 0 ? s * 32768 : s * 32767, true);
+      off += 2;
     }
   }
   return new Blob([buf], { type: "audio/wav" });
+}
+
+function captureThumbnail() {
+  const vid = $("liveVideo");
+  if (!vid || vid.readyState < 2) return "";
+  const c = document.createElement("canvas");
+  c.width = 480;
+  c.height = 270;
+  c.getContext("2d").drawImage(vid, 0, 0, 480, 270);
+  return c.toDataURL("image/jpeg", 0.78);
 }
 
 function toggleRecording() {
@@ -423,8 +490,6 @@ function toggleRecording() {
     stopRecording();
     return;
   }
-
-  // Clean 3-2-1 countdown so hands are off the mouse and eyes are locked on lens!
   const ov = $("countdownOverlay");
   const num = $("countdownNum");
   ov.classList.remove("hidden");
@@ -438,7 +503,7 @@ function toggleRecording() {
       ov.classList.add("hidden");
       beginCapture();
     }
-  }, 850);
+  }, 800);
 }
 
 function beginCapture() {
@@ -447,13 +512,12 @@ function beginCapture() {
   state.recChunks = [];
   state.pcmBuffers = [];
   state.liveTranscript = "";
-  state.sceneIdx = 0;
-  renderScene();
+  state.chunkIdx = 0;
+  renderTeleprompter();
 
+  const thumb = captureThumbnail();
   state.takeLog = {
-    speaker: state.speaker,
-    sample_company: state.company,
-    recorded_at: new Date().toISOString(),
+    thumbnailDataUrl: thumb,
     frames_scanned: 0,
     headroom_pass: 0,
     light_pass: 0,
@@ -461,37 +525,51 @@ function beginCapture() {
     gaze_pass: 0,
     wall_uniformity_sum: 0,
     light_sym_sum: 0,
-    face_lum_sum: 0,
     best_anchor: { sec: 2.0, score: 0, yaw: 0, pitch: 0, emotion: "warm_calm" },
-    scene_markers: [{ scene_id: state.scenes[0].id, title: state.scenes[0].title, expected_gaze: state.scenes[0].gaze, start_sec: 0.0 }],
+    scene_markers: [{ scene_id: state.chunks[0].sceneId, beat_label: state.chunks[0].beatLabel, expected_gaze: state.chunks[0].gaze, start_sec: 0 }],
     audio: { sample_rate: state.pcmSampleRate, clip_events: 0, speech_pauses_sec: [] },
   };
 
+  // Records STRICTLY from raw camera/mic stream — captions are NEVER burned in!
   const opts = { videoBitsPerSecond: 10_000_000, audioBitsPerSecond: 192_000 };
   if (mime) opts.mimeType = mime;
   const rec = new MediaRecorder(state.stream, opts);
   state.recorder = rec;
   rec.ondataavailable = (e) => { if (e.data?.size > 0) state.recChunks.push(e.data); };
-  rec.onstop = () => finishAndShowReview();
+  rec.onstop = () => autoSaveCompletedTake();
   rec.start(400);
 
   state.recording = true;
   state.recStartMs = Date.now();
-  $("recordBtn").textContent = "⏹ Finish Take";
   $("recordBtn").classList.add("recording");
-  $("recBadge").classList.remove("hidden");
+  $("recordBtnLabel").textContent = "Finish & Save";
+  $("recLivePill").classList.remove("hidden");
 
-  // Silent background Web Speech API transcription for the AI Agent JSON pack
+  // Silent background speech recognition (for Agent JSON + auto-advancing captions smoothly!)
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SR) {
     try {
       const sr = new SR();
       sr.continuous = true;
-      sr.interimResults = false;
+      sr.interimResults = true;
       sr.lang = "en-US";
+      let lastAutoAdvanceMs = Date.now();
       sr.onresult = (ev) => {
+        let latestText = "";
         for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          if (ev.results[i].isFinal) state.liveTranscript += ev.results[i][0].transcript + " ";
+          const piece = ev.results[i][0].transcript;
+          latestText += piece + " ";
+          if (ev.results[i].isFinal) state.liveTranscript += piece + " ";
+        }
+        // Smart auto-advance when speaker finishes the last 2 keywords of the current caption!
+        const cur = state.chunks[state.chunkIdx];
+        if (cur && state.chunkIdx < state.chunks.length - 1 && Date.now() - lastAutoAdvanceMs > 2800) {
+          const tailWords = cur.text.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter((w) => w.length > 3).slice(-2);
+          const spoken = latestText.toLowerCase();
+          if (tailWords.length && tailWords.every((w) => spoken.includes(w))) {
+            lastAutoAdvanceMs = Date.now();
+            goToChunk(state.chunkIdx + 1);
+          }
         }
       };
       sr.onend = () => { if (state.recording) { try { sr.start(); } catch {} } };
@@ -501,8 +579,7 @@ function beginCapture() {
   }
 
   state.recTimer = setInterval(() => {
-    const s = Math.floor((Date.now() - state.recStartMs) / 1000);
-    $("recTimer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    $("recTimerText").textContent = fmtTime((Date.now() - state.recStartMs) / 1000);
   }, 250);
 }
 
@@ -512,185 +589,284 @@ function stopRecording() {
   if (state.recTimer) clearInterval(state.recTimer);
   state.recTimer = null;
   if (state.speechRec) { try { state.speechRec.stop(); } catch {} state.speechRec = null; }
-  $("recordBtn").textContent = "● Start Recording";
   $("recordBtn").classList.remove("recording");
-  $("recBadge").classList.add("hidden");
+  $("recordBtnLabel").textContent = "Start Recording";
+  $("recLivePill").classList.add("hidden");
   if (state.recorder && state.recorder.state !== "inactive") state.recorder.stop();
 }
 
-function finishAndShowReview() {
+async function autoSaveCompletedTake() {
   const durationSec = +((Date.now() - state.recStartMs) / 1000).toFixed(1);
   const videoBlob = new Blob(state.recChunks, { type: state.recMime });
   const wavBlob = encodeWavBlob(state.pcmBuffers, state.pcmSampleRate);
+  const videoExt = state.recMime.includes("mp4") ? "mp4" : "webm";
 
   const vid = $("liveVideo");
-  const w = vid.videoWidth || 1280;
-  const h = vid.videoHeight || 720;
+  const width = vid.videoWidth || 1280;
+  const height = vid.videoHeight || 720;
 
   const log = state.takeLog;
   const n = Math.max(1, log.frames_scanned);
   const headroomPct = Math.round((log.headroom_pass / n) * 100);
   const lightPct = Math.round((log.light_pass / n) * 100);
   const gazePct = Math.round((log.gaze_pass / n) * 100);
-  const avgWallUniformity = Math.round(log.wall_uniformity_sum / n);
-  const avgLightSym = Math.round(log.light_sym_sum / n);
-  const clipOk = log.audio.clip_events === 0;
+  const wallUniformity = Math.round(log.wall_uniformity_sum / n);
+  const lightSym = Math.round(log.light_sym_sum / n);
+  const readyForAvatar = headroomPct >= 75 && lightPct >= 70 && log.audio.clip_events === 0;
 
-  // Recommend <=55s InfiniteTalk zero-drift split points from real speech pauses!
-  const recommendedSplits = [];
+  const splits = [];
   let lastCut = 0;
   for (const p of log.audio.speech_pauses_sec) {
     if (p.center_sec - lastCut >= 42 && p.center_sec - lastCut <= 55 && durationSec - p.center_sec > 10) {
-      recommendedSplits.push(p.center_sec);
+      splits.push(p.center_sec);
       lastCut = p.center_sec;
     }
   }
+  const s2 = log.scene_markers.find((m) => m.scene_id === "s2_ai_shift");
 
-  const s2Marker = log.scene_markers.find((m) => m.scene_id === "s2_ai_shift");
   const agentPack = {
-    schema: "starwell_avatar_master_v1",
-    speaker: state.speaker,
+    schema: "starwell_avatar_master_v2",
+    speaker: state.profile,
     sample_company: state.company,
-    recorded_at: log.recorded_at,
-    video: {
-      width: w,
-      height: h,
-      duration_sec: durationSec,
-      mime: state.recMime,
-      clean_raw_capture: true,
-    },
+    recorded_at: new Date().toISOString(),
+    video: { width, height, duration_sec: durationSec, mime: state.recMime, clean_raw_no_captions: true },
     avatar_pipeline_hints: {
-      intro_end_sec: s2Marker ? s2Marker.start_sec : Math.min(14, durationSec * 0.2),
+      intro_end_sec: s2 ? s2.start_sec : Math.min(14, durationSec * 0.2),
       best_anchor_frame: log.best_anchor,
-      recommended_infinitetalk_splits_sec: recommendedSplits,
+      recommended_infinitetalk_splits_sec: splits,
       office_swap_readiness: {
-        wall_uniformity_score: avgWallUniformity,
-        lighting_symmetry_delta: avgLightSym,
+        wall_uniformity_score: wallUniformity,
+        lighting_symmetry_delta: lightSym,
         headroom_clear_pct: headroomPct,
-        ready_for_office_swap: headroomPct >= 75 && lightPct >= 70 && avgWallUniformity >= 55,
+        ready_for_office_swap: readyForAvatar && wallUniformity >= 55,
       },
     },
-    quality_summary: {
-      headroom_pct: headroomPct,
-      lighting_pct: lightPct,
-      scene_gaze_pct: gazePct,
-      audio_clip_events: log.audio.clip_events,
-    },
+    quality_summary: { headroom_pct: headroomPct, lighting_pct: lightPct, scene_gaze_pct: gazePct, audio_clip_events: log.audio.clip_events },
     scene_markers: log.scene_markers,
     audio_pauses_sec: log.audio.speech_pauses_sec,
     spoken_transcript: state.liveTranscript.trim(),
-    reference_script_scenes: state.scenes.map(({ id, title, gaze, line }) => ({ id, title, gaze, line })),
   };
 
-  const jsonBlob = new Blob([JSON.stringify(agentPack, null, 2)], { type: "application/json" });
-
-  // Clean old URLs
-  ["videoUrl", "wavUrl", "jsonUrl"].forEach((k) => { if (state.exports[k]) URL.revokeObjectURL(state.exports[k]); });
-
-  const ext = state.recMime.includes("mp4") ? "mp4" : "webm";
-  const slug = `${state.speaker.replace(/[^a-zA-Z0-9]+/g, "_")}_StarWell_Master_${new Date().toISOString().slice(0, 10)}`;
-  state.exports = {
-    videoUrl: URL.createObjectURL(videoBlob),
-    wavUrl: URL.createObjectURL(wavBlob),
-    jsonUrl: URL.createObjectURL(jsonBlob),
-    baseName: slug,
+  const id = `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const record = {
+    id,
+    profile: state.profile,
+    company: state.company,
+    createdAt: Date.now(),
+    durationSec,
+    width,
+    height,
+    readyForAvatar,
+    thumbnailDataUrl: log.thumbnailDataUrl || captureThumbnail(),
+    videoBlob,
+    videoExt,
+    wavBlob,
+    agentPack,
   };
 
-  $("playbackVideo").src = state.exports.videoUrl;
-  $("dlVideoLink").href = state.exports.videoUrl;
-  $("dlVideoLink").download = `${slug}.${ext}`;
-  $("dlVideoLink").textContent = `Video (.${ext})`;
+  await saveRecording(record);
+  await refreshCounts();
+  showToast(`✓ Auto-saved to ${state.profile}'s Recordings!`);
+  await switchView("library");
+  openPlayerModal(record);
+}
 
-  $("dlAudioLink").href = state.exports.wavUrl;
-  $("dlAudioLink").download = `${slug}_voice_44k.wav`;
+/* ==================== SAVED RECORDINGS LIBRARY ==================== */
+async function renderLibrary() {
+  const list = await listRecordingsByProfile(state.profile);
+  const grid = $("libGrid");
 
-  $("dlJsonLink").href = state.exports.jsonUrl;
-  $("dlJsonLink").download = `${slug}_agent_map.json`;
+  if (!list.length) {
+    grid.innerHTML = `
+      <div class="lib-empty">
+        <p style="font-size:15px;font-weight:600;color:#111521;margin:0 0 6px;">No recordings saved for ${esc(state.profile)} yet</p>
+        <p style="margin:0 0 16px;">Every take you record automatically saves right here with its lossless voice WAV &amp; AI Agent map.</p>
+        <button type="button" class="obsidian-pill" id="emptyStartBtn">🎬 Record First Take</button>
+      </div>
+    `;
+    $("emptyStartBtn")?.addEventListener("click", () => switchView("record"));
+    return;
+  }
 
-  const mb = (videoBlob.size / (1024 * 1024)).toFixed(1);
-  $("reviewHeadline").textContent = `${state.speaker}'s Studio Master (${durationSec}s)`;
-  $("reviewFileMeta").textContent = `${w}×${h} · ${mb} MB clean raw capture + 44.1kHz lossless voice WAV`;
+  grid.innerHTML = list
+    .map((rec) => {
+      const dateStr = new Date(rec.createdAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      const mb = rec.videoBlob ? (rec.videoBlob.size / (1024 * 1024)).toFixed(1) : "0";
+      return `
+        <div class="lib-card" data-id="${esc(rec.id)}">
+          <div class="lib-thumb-wrap" data-play="${esc(rec.id)}">
+            ${rec.thumbnailDataUrl ? `<img src="${rec.thumbnailDataUrl}" alt="Recording thumbnail" />` : ""}
+            <span class="lib-dur">${fmtTime(rec.durationSec)}</span>
+          </div>
+          <div class="lib-body">
+            <div class="lib-title">${esc(rec.company || "AEO Master")} · ${rec.readyForAvatar ? "✓ Ready" : "Review"}</div>
+            <div class="lib-meta">${esc(dateStr)} · ${rec.width}×${rec.height} · ${mb} MB</div>
+            <div class="lib-actions">
+              <button type="button" class="obsidian-pill sm" data-dl="${esc(rec.id)}">⬇ Agent Pack</button>
+              <button type="button" class="ghost-pill sm danger-pill" data-del="${esc(rec.id)}">Delete</button>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
 
-  const ready = headroomPct >= 75 && lightPct >= 70 && clipOk;
-  const badge = $("reviewBadge");
-  badge.textContent = ready ? "✓ Ready for AI Avatar & Office Swap" : "⚠ Usable — Or Try One Quick Retake";
-  badge.className = `status-pill ${ready ? "pass" : "warn"}`;
+  const byId = new Map(list.map((r) => [r.id, r]));
+  grid.querySelectorAll("[data-play]").forEach((el) => {
+    el.addEventListener("click", () => openPlayerModal(byId.get(el.dataset.play)));
+  });
+  grid.querySelectorAll("[data-dl]").forEach((el) => {
+    el.addEventListener("click", () => downloadAll3Files(byId.get(el.dataset.dl)));
+  });
+  grid.querySelectorAll("[data-del]").forEach((el) => {
+    el.addEventListener("click", async () => {
+      if (!confirm("Delete this saved recording permanently?")) return;
+      await deleteRecording(el.dataset.del);
+      await refreshCounts();
+      await renderLibrary();
+      showToast("Recording deleted");
+    });
+  });
+}
 
-  const row = (label, ok, val) =>
-    `<div class="r-item ${ok ? "pass" : "warn"}"><span>${esc(label)}</span><strong>${esc(val)}</strong></div>`;
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
 
-  $("reviewChecks").innerHTML = [
-    row("Framing & Full Headroom", headroomPct >= 75, `${headroomPct}% clean`),
-    row("Even Front Lighting (Office-Swap Ready)", lightPct >= 70, `${lightPct}% even`),
-    row("Natural Lens & Screen Eye Flow", gazePct >= 70, `${gazePct}% aligned`),
-    row("Studio Voice Clarity (44.1kHz WAV)", clipOk, clipOk ? "Crisp · 0 clips" : `${log.audio.clip_events} loud clips`),
-    row("Best Clean Anchor Frame Found", true, `at ${log.best_anchor.sec}s`),
+function downloadAll3Files(rec) {
+  if (!rec) return;
+  const slug = `${rec.profile.replace(/[^a-zA-Z0-9]+/g, "_")}_${(rec.company || "AEO").replace(/[^a-zA-Z0-9]+/g, "_")}_${new Date(rec.createdAt).toISOString().slice(0, 10)}`;
+  if (rec.videoBlob) triggerDownload(rec.videoBlob, `${slug}.${rec.videoExt || "mp4"}`);
+  if (rec.wavBlob) setTimeout(() => triggerDownload(rec.wavBlob, `${slug}_voice_44k.wav`), 300);
+  if (rec.agentPack) {
+    const jBlob = new Blob([JSON.stringify(rec.agentPack, null, 2)], { type: "application/json" });
+    setTimeout(() => triggerDownload(jBlob, `${slug}_agent_map.json`), 600);
+  }
+  showToast("Downloading Video + 44.1kHz Voice WAV + Agent JSON...");
+}
+
+/* ==================== MODALS (EDGE LIGHT ANIMATION & PLAYER) ==================== */
+function openEdgeModal() {
+  $("edgeModal").classList.remove("hidden");
+}
+function closeEdgeModal() {
+  $("edgeModal").classList.add("hidden");
+}
+
+function openPlayerModal(rec) {
+  if (!rec) return;
+  state.activePlayerUrls.forEach((u) => URL.revokeObjectURL(u));
+  state.activePlayerUrls = [];
+  state.activePlayerRecord = rec;
+
+  const vUrl = rec.videoBlob ? URL.createObjectURL(rec.videoBlob) : "";
+  if (vUrl) state.activePlayerUrls.push(vUrl);
+
+  $("pmTitle").textContent = `${rec.profile} — ${rec.company} (${fmtTime(rec.durationSec)})`;
+  $("pmSub").textContent = `${rec.width}×${rec.height} · CLEAN RAW CAPTURE (ZERO CAPTIONS BURNED IN)`;
+  $("pmVideo").src = vUrl;
+
+  const q = rec.agentPack?.quality_summary || {};
+  const anc = rec.agentPack?.avatar_pipeline_hints?.best_anchor_frame;
+  $("pmStats").innerHTML = [
+    `<span class="pm-chip ${rec.readyForAvatar ? "pass" : ""}">${rec.readyForAvatar ? "✓ AI Avatar & Office-Swap Ready" : "⚠ Review Lighting/Framing"}</span>`,
+    `<span class="pm-chip">Headroom ${q.headroom_pct ?? "--"}%</span>`,
+    `<span class="pm-chip">Lighting ${q.lighting_pct ?? "--"}%</span>`,
+    `<span class="pm-chip">Eye Flow ${q.scene_gaze_pct ?? "--"}%</span>`,
+    anc ? `<span class="pm-chip">Best Anchor: ${anc.sec}s</span>` : "",
   ].join("");
 
-  showStep(3);
+  $("playerModal").classList.remove("hidden");
+}
+
+function closePlayerModal() {
+  $("pmVideo").pause();
+  $("pmVideo").src = "";
+  $("playerModal").classList.add("hidden");
 }
 
 /* ==================== BOOT ==================== */
 if (typeof document !== "undefined") {
-  document.addEventListener("DOMContentLoaded", () => {
-    // Speaker toggle (Dan / RJ / Other)
-    document.querySelectorAll("#speakerToggle .seg-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#speakerToggle .seg-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const val = btn.dataset.speaker;
-        $("customNameInput").classList.toggle("hidden", val !== "Custom");
-        if (val !== "Custom") state.speaker = val;
-      });
-    });
+  document.addEventListener("DOMContentLoaded", async () => {
+    state.profile = getActiveProfile();
+    await syncProfileUI();
 
-    $("enterStudioBtn").addEventListener("click", async () => {
-      const activeBtn = document.querySelector("#speakerToggle .seg-btn.active");
-      if (activeBtn?.dataset.speaker === "Custom") {
-        state.speaker = $("customNameInput").value.trim() || "Team Member";
-      } else {
-        state.speaker = activeBtn?.dataset.speaker || "Dan";
+    // Navigation bindings
+    document.querySelectorAll("[data-view]").forEach((el) => {
+      el.addEventListener("click", () => switchView(el.dataset.view));
+    });
+    $("railNewRecBtn").addEventListener("click", () => switchView("record"));
+    $("topActionBtn").addEventListener("click", () => switchView("record"));
+    $("dockGoBtn").addEventListener("click", () => switchView("record"));
+    $("pillStartRec").addEventListener("click", () => switchView("record"));
+    $("libNewRecBtn").addEventListener("click", () => switchView("record"));
+    $("pillLibrary").addEventListener("click", () => switchView("library"));
+
+    // Profile menu
+    $("profilePillBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      $("profileMenu").classList.toggle("hidden");
+    });
+    document.addEventListener("click", () => $("profileMenu").classList.add("hidden"));
+    $("addProfileBtn").addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const name = prompt("Enter team member's first name:");
+      if (name && name.trim()) {
+        addSavedProfile(name.trim());
+        state.profile = setActiveProfile(name.trim());
+        $("profileMenu").classList.add("hidden");
+        await syncProfileUI();
+        if (state.view === "library") await renderLibrary();
+        showToast(`Added & switched to ${state.profile}`);
       }
-      state.company = $("sampleCompanyInput").value.trim() || "Air Care";
-      state.scenes = buildAeoScenes(state.speaker, state.company);
-      state.sceneIdx = 0;
-      renderScene();
-      showStep(2);
-      await startCamera();
     });
 
-    $("dismissMacBanner").addEventListener("click", () => $("macEdgeBanner").classList.add("hidden"));
-    $("backPrepBtn").addEventListener("click", () => { stopCamera(); showStep(1); });
-    $("micSelect").addEventListener("change", () => { if (state.stream && !state.recording) startCamera(); });
+    // Animated Mac Edge Light Guide modal triggers
+    [$("railEdgeGuideBtn"), $("cardEdgeLight"), $("dockEdgeBtn"), $("pillEdgeGuide"), $("studioEdgeBtn")].forEach((btn) => {
+      btn?.addEventListener("click", openEdgeModal);
+    });
+    $("closeEdgeModal").addEventListener("click", closeEdgeModal);
+    $("skipEdgeModal").addEventListener("click", closeEdgeModal);
+    $("confirmEdgeDone").addEventListener("click", () => {
+      closeEdgeModal();
+      showToast("Mac Edge Light ready — let's record!");
+    });
+
+    // Studio recording & teleprompter controls
     $("recordBtn").addEventListener("click", toggleRecording);
+    $("micSelect").addEventListener("change", () => { if (state.stream && !state.recording) startCamera(); });
+    $("prevChunkBtn").addEventListener("click", () => goToChunk(state.chunkIdx - 1));
+    $("nextChunkBtn").addEventListener("click", () => goToChunk(state.chunkIdx + 1));
 
-    $("prevSceneBtn").addEventListener("click", () => goToScene(state.sceneIdx - 1));
-    $("nextSceneBtn").addEventListener("click", () => goToScene(state.sceneIdx + 1));
-
-    // Spacebar or Right/Left arrows step cleanly through the AEO script while recording!
     document.addEventListener("keydown", (e) => {
-      if (!$("step-2").classList.contains("active")) return;
+      if (state.view !== "record") return;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+      if (!$("edgeModal").classList.contains("hidden")) return;
       if (e.code === "Space" || e.code === "ArrowRight") {
         e.preventDefault();
-        goToScene(state.sceneIdx + 1);
+        goToChunk(state.chunkIdx + 1);
       } else if (e.code === "ArrowLeft") {
         e.preventDefault();
-        goToScene(state.sceneIdx - 1);
+        goToChunk(state.chunkIdx - 1);
       }
     });
 
-    $("downloadAllBtn").addEventListener("click", () => {
-      $("dlVideoLink").click();
-      setTimeout(() => $("dlAudioLink").click(), 350);
-      setTimeout(() => $("dlJsonLink").click(), 700);
-    });
-
-    $("recordAgainBtn").addEventListener("click", () => {
-      state.sceneIdx = 0;
-      renderScene();
-      showStep(2);
-      if (!state.stream) startCamera();
+    // Player modal
+    $("closePlayerModal").addEventListener("click", closePlayerModal);
+    $("pmDownloadAll").addEventListener("click", () => downloadAll3Files(state.activePlayerRecord));
+    $("pmDeleteBtn").addEventListener("click", async () => {
+      if (!state.activePlayerRecord) return;
+      if (!confirm("Delete this recording permanently?")) return;
+      await deleteRecording(state.activePlayerRecord.id);
+      closePlayerModal();
+      await refreshCounts();
+      await renderLibrary();
+      showToast("Recording deleted");
     });
   });
 }

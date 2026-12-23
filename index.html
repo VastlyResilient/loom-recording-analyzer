@@ -3,212 +3,314 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StarWell Recording Studio — Simple AEO &amp; Avatar Capture</title>
+  <title>StarWell Studio — Simple AEO &amp; AI Avatar Recorder</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-dot"></div>
-        <h1>StarWell Recording Studio</h1>
-      </div>
-      <div class="step-nav" id="stepNav">
-        <span class="step-pill active" data-step="1">1. Quick Setup</span>
-        <span class="step-sep">→</span>
-        <span class="step-pill" data-step="2">2. Record</span>
-        <span class="step-sep">→</span>
-        <span class="step-pill" data-step="3">3. Save for AI Agent</span>
+  <!-- Atmospheric Periwinkle Backdrop + Floating Nixtio-Style Studio Window -->
+  <div class="app-stage">
+    <div class="app-window">
+      <!-- SLIM LEFT FROSTED ICON RAIL -->
+      <aside class="icon-rail" aria-label="Primary Navigation">
+        <div class="rail-top">
+          <button type="button" class="rail-btn rail-plus" id="railNewRecBtn" title="New Recording">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+
+          <button type="button" class="rail-btn active" data-view="home" title="Home &amp; Prep">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/></svg>
+          </button>
+
+          <button type="button" class="rail-btn" data-view="record" title="Recording Studio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/></svg>
+          </button>
+
+          <button type="button" class="rail-btn" data-view="library" title="Saved Recordings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span id="railLibCount" class="rail-badge hidden">0</span>
+          </button>
+
+          <button type="button" class="rail-btn" id="railEdgeGuideBtn" title="Mac Edge Light Guide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          </button>
+        </div>
+
+        <div class="rail-bottom">
+          <div class="brand-monogram" title="StarWell Studio">S</div>
+        </div>
+      </aside>
+
+      <!-- MAIN CANVAS WITH WARM CHAMPAGNE & SOFT PERIWINKLE AURA -->
+      <div class="main-canvas">
+        <!-- MINIMAL TOP BAR -->
+        <header class="canvas-topbar">
+          <!-- Profile Dropdown Pill -->
+          <div class="profile-wrap">
+            <button type="button" id="profilePillBtn" class="profile-pill">
+              <span class="profile-orb"></span>
+              <span id="activeProfileLabel">Dan</span>
+              <svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8l4 4 4-4"/></svg>
+            </button>
+            <div id="profileMenu" class="profile-menu hidden">
+              <div id="profileOptions"></div>
+              <div class="profile-divider"></div>
+              <button type="button" id="addProfileBtn" class="profile-opt add-opt">+ Add Team Member</button>
+            </div>
+          </div>
+
+          <!-- Center Brand Title + Quick Nav Switch -->
+          <nav class="top-center-nav">
+            <button type="button" class="nav-link active" data-view="home">Home</button>
+            <button type="button" class="nav-link" data-view="record">Record</button>
+            <button type="button" class="nav-link" data-view="library">Saved (<span id="topLibCount">0</span>)</button>
+          </nav>
+
+          <!-- Top-Right Dark Obsidian Primary Pill -->
+          <button type="button" id="topActionBtn" class="obsidian-pill">
+            <span>✦</span>
+            <span>Start Recording</span>
+          </button>
+        </header>
+
+        <!-- ==================== VIEW 1: HOME / PREP (EXACT NIXTIO LAYOUT) ==================== -->
+        <section id="view-home" class="view-pane active">
+          <div class="home-inner">
+            <div class="hero-block">
+              <h1 class="hero-title">
+                <span class="hero-muted">Hi <span id="heroUserName">Dan</span>,</span> Ready to<br />Record Your Master?
+              </h1>
+            </div>
+
+            <!-- 3 Floating Clean White Cards + Peeking 3D Studio Mascot -->
+            <div class="cards-stage">
+              <div class="mascot-anchor">
+                <div class="mascot-bubble">Hey <span id="bubbleUserName">Dan</span>! 👋<br />Ready for Take 1?</div>
+                <img src="./assets/studio-bot.png" alt="StarWell Studio Assistant" class="mascot-img" />
+              </div>
+
+              <div class="nixtio-grid">
+                <div class="nixtio-card" id="cardOffice">
+                  <div class="card-icon icon-amber">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg>
+                  </div>
+                  <p class="card-copy">Sit in front of a plain wall in a contrasting solid shirt so AI swaps you cleanly into a crisp executive office.</p>
+                  <span class="card-tag">Where to Sit</span>
+                </div>
+
+                <div class="nixtio-card clickable" id="cardEdgeLight">
+                  <div class="card-icon icon-emerald">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+                  </div>
+                  <p class="card-copy">Turn on your Mac's built-in <strong>Edge Light</strong> in the top menu bar (keep Portrait &amp; Background OFF for sharp edges).</p>
+                  <span class="card-tag tag-link">Show me where →</span>
+                </div>
+
+                <div class="nixtio-card" id="cardTeleprompter">
+                  <div class="card-icon icon-cobalt">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 9h8M8 13h5"/></svg>
+                  </div>
+                  <p class="card-copy">Live captions float by your camera lens when speaking to prospects and shift down when glancing at their site — never saved in the video.</p>
+                  <span class="card-tag">Zero-Scroll Studio</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Nixtio Bottom Command Dock -->
+            <div class="bottom-dock">
+              <div class="dock-meta">
+                <span>✦ Clean 1080p capture + 44.1kHz voice WAV auto-saved to your profile</span>
+                <span>Powered by StarWell AEO Studio</span>
+              </div>
+              <div class="dock-box">
+                <div class="dock-input-row">
+                  <span class="dock-plus">+</span>
+                  <input type="text" id="companyInput" value="Air Care" placeholder="Sample company to review live (e.g. Air Care)..." />
+                  <button type="button" id="dockEdgeBtn" class="dock-circle-light" title="Mac Edge Light Guide">💡</button>
+                  <button type="button" id="dockGoBtn" class="dock-circle-dark" title="Open Recording Studio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                  </button>
+                </div>
+                <div class="dock-pills">
+                  <button type="button" id="pillStartRec" class="obsidian-pill sm">🎬 Start AEO Recording</button>
+                  <button type="button" id="pillEdgeGuide" class="obsidian-pill sm">💡 Mac Edge Light Guide</button>
+                  <button type="button" id="pillLibrary" class="obsidian-pill sm">📁 Saved Recordings (<span id="dockLibCount">0</span>)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: ZERO-SCROLL STUDIO RECORDER ==================== -->
+        <section id="view-record" class="view-pane">
+          <div class="studio-shell">
+            <!-- Full-Stage 16:9 Live Camera with Dynamic Gaze-Moving Captions (ZERO BURNED INTO VIDEO!) -->
+            <div class="camera-stage" id="cameraStage">
+              <video id="liveVideo" autoplay playsinline muted></video>
+              <canvas id="sampleCanvas" hidden></canvas>
+
+              <!-- Subtle Generous Head & Shoulders Guide (never crops hair) -->
+              <svg class="frame-guide-svg" viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="22" y1="9" x2="138" y2="9" stroke="rgba(255,255,255,0.28)" stroke-width="0.4" stroke-dasharray="2 2" />
+                <ellipse cx="80" cy="40" rx="14" ry="18" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="0.5" stroke-dasharray="2.5 2" />
+                <path d="M 46 90 C 50 67, 63 62, 80 62 C 97 62, 110 67, 114 90" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.5" stroke-dasharray="2.5 2" />
+              </svg>
+
+              <!-- LIVE GAZE-POSITIONED TELEPROMPTER (Glides smoothly to TOP under camera lens OR BOTTOM for screen review — NEVER captured in video!) -->
+              <div id="liveTeleprompter" class="teleprompter pos-top">
+                <div class="tp-top-row">
+                  <span id="tpGazeTag" class="tp-gaze-tag">▲ LOOK AT CAMERA LENS</span>
+                  <span id="tpBeatLabel" class="tp-beat-label">1 / 6 · Live Hook</span>
+                </div>
+                <div id="tpCaptionText" class="tp-caption-text"></div>
+                <div id="tpMiniAudit" class="tp-mini-audit hidden"></div>
+              </div>
+
+              <!-- QUIET FACE AGENT WHISPER (Completely hidden unless something truly needs attention!) -->
+              <div id="quietWhisper" class="quiet-whisper hidden">
+                <span class="qw-dot"></span>
+                <span id="quietWhisperText"></span>
+              </div>
+
+              <!-- Recording Live Timer Pill (Top-Right inside preview) -->
+              <div id="recLivePill" class="rec-live-pill hidden">
+                <span class="rec-dot"></span>
+                <span id="recTimerText">00:00</span>
+              </div>
+
+              <!-- Clean 3-2-1 Countdown -->
+              <div id="countdownOverlay" class="countdown-overlay hidden">
+                <span id="countdownNum">3</span>
+                <p>Look at the top caption by your camera lens · Soft smile</p>
+              </div>
+            </div>
+
+            <!-- ULTRA-CLEAN BOTTOM CONTROL BAR (Fits inside viewport — ZERO scrolling!) -->
+            <div class="studio-dock">
+              <div class="sd-left">
+                <button type="button" id="recordBtn" class="btn-record-pill">
+                  <span class="btn-rec-dot"></span>
+                  <span id="recordBtnLabel">Start Recording</span>
+                </button>
+                <div class="mic-pill" title="Microphone">
+                  <span class="mic-led" id="micLed"></span>
+                  <select id="micSelect" aria-label="Microphone"><option value="">Default Mic</option></select>
+                </div>
+              </div>
+
+              <div class="sd-center">
+                <button type="button" id="prevChunkBtn" class="icon-circle-sm" title="Previous Caption (←)">←</button>
+                <div id="sceneProgressPills" class="scene-progress-pills"></div>
+                <button type="button" id="nextChunkBtn" class="icon-circle-sm" title="Next Caption (Space / →)">→</button>
+                <span class="space-hint">Space = Next Line</span>
+              </div>
+
+              <div class="sd-right">
+                <button type="button" id="studioEdgeBtn" class="ghost-pill sm">💡 Mac Edge Light</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: SAVED RECORDINGS LIBRARY (PER USER PROFILE) ==================== -->
+        <section id="view-library" class="view-pane">
+          <div class="lib-shell">
+            <div class="lib-header">
+              <div>
+                <h2><span id="libProfileTitle">Dan</span>'s Saved Recordings</h2>
+                <p class="lib-sub">Every take auto-saves here cleanly with its lossless 44.1kHz voice WAV &amp; AI Agent dissection map.</p>
+              </div>
+              <button type="button" id="libNewRecBtn" class="obsidian-pill">+ Record New Take</button>
+            </div>
+
+            <div id="libGrid" class="lib-grid"></div>
+          </div>
+        </section>
       </div>
     </div>
-  </header>
+  </div>
 
-  <main class="container">
-    <!-- ==================== STEP 1: WHERE TO RECORD & MAC EDGE LIGHT ==================== -->
-    <section id="step-1" class="step-screen active">
-      <div class="welcome-card card">
-        <div class="eyebrow">30-SECOND PREP · BUILT FOR OFFICE SWAP &amp; AI AVATAR REPLICATION</div>
-        <h2>Let's get a crisp, picture-perfect take on your first try.</h2>
-        <p class="lead">
-          Record once right here following a realistic local AEO website audit. Our AI agent will use this clean take to clone your voice &amp; face, place you into an executive office setting, and personalize future outreach videos automatically.
-        </p>
+  <!-- ==================== ANIMATED MAC BUILT-IN EDGE LIGHT WALKTHROUGH MODAL ==================== -->
+  <div id="edgeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edgeModalTitle">
+    <!-- Glowing upward pointer aimed at the REAL Mac top-right Menu Bar -->
+    <div class="real-menubar-arrow">
+      <span>Look up here on your Mac menu bar</span>
+      <div class="arrow-bounce">↑</div>
+    </div>
 
-        <div class="prep-grid">
-          <div class="prep-box">
-            <div class="prep-num">1</div>
-            <h3>Where to Sit (For Clean Office Swap)</h3>
-            <p>Sit in front of a <strong>plain, tidy wall</strong> — never with a bright window behind you. Wear a <strong>solid shirt</strong> that contrasts with the wall (e.g., navy/charcoal against a light wall) so AI swaps your background with zero halo.</p>
-          </div>
-          <div class="prep-box">
-            <div class="prep-num">2</div>
-            <h3>Turn On Your Mac's Built-In Edge Light</h3>
-            <p>Once your camera opens on the next screen, click the <strong>green camera icon in your top Mac menu bar</strong> → turn <strong>Edge Light ON</strong>. Keep <em>Portrait</em> and <em>Background</em> <strong>OFF</strong> so your hair stays razor-sharp.</p>
-          </div>
-          <div class="prep-box">
-            <div class="prep-num">3</div>
-            <h3>Eye-Level &amp; Quiet Room</h3>
-            <p>Prop your MacBook on books so the lens sits at <strong>eye level</strong>. Record in a quiet room (carpets/curtains, AC off) using <strong>AirPods or a USB mic</strong> — never the built-in laptop mic if you have one.</p>
-          </div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">MAC BUILT-IN SYSTEM LIGHTING</span>
+          <h3 id="edgeModalTitle">Turn On Your Mac's Native Edge Light</h3>
         </div>
-
-        <div class="picker-bar">
-          <div class="picker-group">
-            <label>Who is recording today?</label>
-            <div class="speaker-toggle" id="speakerToggle">
-              <button type="button" class="seg-btn active" data-speaker="Dan">Dan</button>
-              <button type="button" class="seg-btn" data-speaker="RJ">RJ</button>
-              <button type="button" class="seg-btn" data-speaker="Custom">Other Team Member</button>
-            </div>
-            <input type="text" id="customNameInput" class="hidden mt-8" placeholder="Enter your first name..." />
-          </div>
-
-          <div class="picker-group">
-            <label for="sampleCompanyInput">Sample company you're reviewing <span class="muted">(for realistic practice)</span></label>
-            <input type="text" id="sampleCompanyInput" value="Air Care" placeholder="e.g. Air Care" />
-          </div>
-        </div>
-
-        <div class="start-row">
-          <button type="button" id="enterStudioBtn" class="btn-primary btn-lg">Open Camera &amp; Start Studio →</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== STEP 2: SIMPLE LIVE RECORDING STUDIO ==================== -->
-    <section id="step-2" class="step-screen">
-      <!-- Subtle Mac Built-In Edge Light Reminder Bar (dismissible once checked!) -->
-      <div id="macEdgeBanner" class="mac-banner">
-        <div class="mac-banner-left">
-          <span class="mac-green-icon">🎥</span>
-          <span>
-            <strong>Mac Built-In Edge Light:</strong> Click the <strong>green camera icon</strong> in your top-right Mac menu bar → switch <strong>Edge Light ON</strong> (keep <em>Portrait</em> &amp; <em>Background</em> OFF for clean office swapping).
-          </span>
-        </div>
-        <button type="button" id="dismissMacBanner" class="btn-ghost btn-xs">Got it ✓</button>
+        <button type="button" id="closeEdgeModal" class="modal-x" aria-label="Close">✕</button>
       </div>
 
-      <div class="studio-layout">
-        <!-- LEFT: CLEAN CAMERA VIEW + ONE QUIET SMART CUE -->
-        <div class="camera-col">
-          <div class="camera-frame">
-            <video id="liveVideo" autoplay playsinline muted></video>
-            <canvas id="sampleCanvas" hidden></canvas>
-
-            <!-- Clean, Generous Framing Guide (NEVER crops head!) -->
-            <div class="guide-layer" id="guideLayer">
-              <div class="lens-dot" id="lensDot">▲ CAMERA LENS</div>
-              <svg class="silhouette-svg" viewBox="0 0 160 90" preserveAspectRatio="none">
-                <!-- Safe headroom ceiling at 10% -->
-                <line x1="20" y1="9" x2="140" y2="9" stroke="rgba(255,255,255,0.35)" stroke-width="0.45" stroke-dasharray="2 2" />
-                <!-- Centered generous head + shoulders guide -->
-                <ellipse cx="80" cy="40" rx="14.5" ry="18.5" fill="none" stroke="rgba(255,255,255,0.38)" stroke-width="0.55" stroke-dasharray="2.5 2" />
-                <path d="M 45 90 C 49 67, 62 62, 80 62 C 98 62, 111 67, 115 90" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="0.55" stroke-dasharray="2.5 2" />
-              </svg>
-            </div>
-
-            <!-- ONE Calm Live Whisper Pill (only speaks up when something needs attention) -->
-            <div class="whisper-bar">
-              <div id="whisperPill" class="whisper-pill ok">
-                <span class="whisper-dot"></span>
-                <span id="whisperText">Starting camera &amp; smart framing check...</span>
-              </div>
-              <div id="recBadge" class="rec-badge hidden">● REC <span id="recTimer">00:00</span></div>
-            </div>
-
-            <!-- 3-2-1 Countdown -->
-            <div id="countdownOverlay" class="countdown-overlay hidden">
-              <span id="countdownNum">3</span>
-              <p>Look at the lens · Relax your shoulders · Soft smile</p>
-            </div>
-          </div>
-
-          <!-- Minimal Bottom Studio Control Strip (Only 3 clear controls!) -->
-          <div class="studio-controls card">
-            <div class="controls-left">
-              <button type="button" id="recordBtn" class="btn-record">● Start Recording</button>
-              <button type="button" id="backPrepBtn" class="btn-ghost btn-sm">← Prep</button>
-            </div>
-            <div class="controls-right">
-              <div class="mic-live-wrap" title="Live microphone level">
-                <span class="mic-icon">🎙️</span>
-                <div class="mic-bar-track"><div id="micLevelBar" class="mic-bar-fill"></div></div>
-              </div>
-              <select id="micSelect" class="compact-select" title="Choose Microphone"><option value="">Default Mic</option></select>
-            </div>
+      <!-- Animated macOS Menu Bar + Control Center Walkthrough -->
+      <div class="mac-sim">
+        <div class="mac-sim-bar">
+          <span class="sim-bar-left"> &nbsp;Chrome</span>
+          <div class="sim-bar-right">
+            <span class="sim-green-cam" id="simGreenCam">🎥</span>
+            <span>Wi-Fi</span>
+            <span>Tue 7:00 PM</span>
           </div>
         </div>
 
-        <!-- RIGHT: INTERACTIVE AEO WEBSITE AUDIT TELEPROMPTER & SCREEN FOLLOW-THROUGH -->
-        <aside class="script-col card">
-          <div class="script-header">
+        <div class="mac-sim-menu">
+          <div class="sim-menu-title">MacBook Pro Camera</div>
+          <div class="sim-row"><span class="sim-ico">⊡</span><span>Center Stage</span><span class="sim-state off">Off</span></div>
+          <div class="sim-row"><span class="sim-ico">ƒ</span><span>Portrait</span><span class="sim-state off-warn">Keep OFF (Sharp Hair)</span></div>
+          <div class="sim-row"><span class="sim-ico">⬡</span><span>Studio Light</span><span class="sim-state off">Off</span></div>
+          <div class="sim-row highlight-row">
+            <span class="sim-ico sim-ico-green">☀</span>
             <div>
-              <span class="scene-counter" id="sceneCounter">SCENE 1 OF 6</span>
-              <h3 id="sceneTitle">Live Website Hook</h3>
+              <strong>Edge Light</strong>
+              <small>Appears automatically in low light</small>
             </div>
-            <span id="gazeCueBadge" class="gaze-badge lens">👀 Look at Camera Lens</span>
+            <span class="sim-state on">TURN ON ✓</span>
           </div>
-
-          <!-- Realistic Mini Screen Follow-Through Preview (shows what's on the prospect's screen for THIS scene!) -->
-          <div class="mock-audit-screen" id="mockScreen"></div>
-
-          <!-- Clean, Large-Print Natural Spoken Script (Aligned with Dan/RJ AEO Skill + Locked Carnegie/Hormozi Scene 4!) -->
-          <div class="teleprompter-box">
-            <p id="scriptLine" class="script-line"></p>
-            <p id="deliveryTip" class="delivery-tip"></p>
-          </div>
-
-          <!-- Simple Scene Stepper (Click or press Spacebar / Right Arrow) -->
-          <div class="scene-nav">
-            <button type="button" id="prevSceneBtn" class="btn-ghost btn-sm">← Back</button>
-            <div class="scene-dots" id="sceneDots"></div>
-            <button type="button" id="nextSceneBtn" class="btn-primary btn-sm">Next Beat →</button>
-          </div>
-          <p class="hotkey-hint">Tip: Press <strong>Spacebar</strong> or <strong>→</strong> as you move through each beat — glance naturally at the screen preview when cued.</p>
-        </aside>
-      </div>
-    </section>
-
-    <!-- ==================== STEP 3: REVIEW & EXPORT FOR AI AGENT ==================== -->
-    <section id="step-3" class="step-screen">
-      <div class="card review-card">
-        <div class="review-head">
-          <div>
-            <div class="eyebrow">TAKE COMPLETE · RAW CLEAN CAPTURE (ZERO OVERLAYS)</div>
-            <h2 id="reviewHeadline">Your Studio Master is Ready</h2>
-          </div>
-          <span id="reviewBadge" class="status-pill pass">✓ Ready for AI Avatar &amp; Office Swap</span>
+          <div class="sim-row"><span class="sim-ico">👤</span><span>Background</span><span class="sim-state off-warn">Keep OFF (Office Swap)</span></div>
         </div>
 
-        <div class="review-grid">
-          <div>
-            <video id="playbackVideo" class="playback-video" controls playsinline></video>
-            <p id="reviewFileMeta" class="small-copy mt-8"></p>
-          </div>
-
-          <div class="review-summary">
-            <h3>AI Agent Readiness Summary</h3>
-            <div id="reviewChecks" class="review-checks"></div>
-
-            <div class="export-stack mt-16">
-              <button type="button" id="downloadAllBtn" class="btn-primary btn-lg">⬇ Save All 3 Files for AI Agent</button>
-              <div class="export-sub-row">
-                <a id="dlVideoLink" class="btn-ghost btn-sm" download="master.mp4">Video (.mp4)</a>
-                <a id="dlAudioLink" class="btn-ghost btn-sm" download="voice_44k.wav">Clean Voice (.wav)</a>
-                <a id="dlJsonLink" class="btn-ghost btn-sm" download="agent_dissect.json">Agent Map (.json)</a>
-              </div>
-              <p class="small-copy">
-                Hand these 3 files directly to Antigravity (<code>starwell-ai-avatars</code> / <code>Dan</code> or <code>RJ AEO Skill</code>). The JSON map includes exact scene timestamps, your best clean anchor frame for office swapping, and speech-pause cut points.
-              </p>
-            </div>
-
-            <div class="mt-16">
-              <button type="button" id="recordAgainBtn" class="btn-ghost">🔄 Record Another Take</button>
-            </div>
-          </div>
+        <!-- Animated Cursor guiding eye from Green Camera Icon -> Edge Light row -->
+        <div class="sim-cursor" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="#0f172a" stroke="#ffffff" stroke-width="1.5"><path d="M5 3l14 9-6 1.5L10 20 5 3z"/></svg>
         </div>
       </div>
-    </section>
-  </main>
+
+      <p class="modal-note">
+        <strong>Why you click it once:</strong> Apple macOS keeps Edge Light inside your Mac's top-right green camera menu so websites can't silently alter system controls. Turning it ON lights your face evenly while keeping your raw video crisp for AI office swapping.
+      </p>
+
+      <div class="modal-actions">
+        <button type="button" id="confirmEdgeDone" class="obsidian-pill">I Turned On Edge Light ✓</button>
+        <button type="button" id="skipEdgeModal" class="ghost-pill">Skip for now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SAVED RECORDING PLAYER MODAL ==================== -->
+  <div id="playerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card player-card">
+      <div class="modal-head">
+        <div>
+          <span id="pmSub" class="modal-eyebrow">CLEAN RAW CAPTURE</span>
+          <h3 id="pmTitle">Recording</h3>
+        </div>
+        <button type="button" id="closePlayerModal" class="modal-x" aria-label="Close">✕</button>
+      </div>
+      <video id="pmVideo" class="pm-video" controls playsinline></video>
+      <div id="pmStats" class="pm-stats"></div>
+      <div class="modal-actions">
+        <button type="button" id="pmDownloadAll" class="obsidian-pill">⬇ Download All 3 AI Agent Files</button>
+        <button type="button" id="pmDeleteBtn" class="ghost-pill danger-pill">Delete Recording</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
 
   <script type="module" src="./studio.js"></script>
 </body>

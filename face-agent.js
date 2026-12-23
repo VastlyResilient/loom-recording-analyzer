@@ -10,12 +10,100 @@ const MEDIAPIPE_CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 
+const ISSUE_PRIORITY = ["noFace", "headroom", "lighting", "pose", "gaze", "expression"];
+const PERSIST_SCANS = 3; // ~0.5s at ~6 scans/sec before surfacing a cue
+const CLEAR_SCANS = 2;   // consecutive clean scans before clearing an active cue
+
 export class QuietFaceAgent {
   constructor() {
     this.landmarker = null;
     this.loading = false;
     this.ready = false;
     this.lastVideoTime = -1;
+    this._resetCoachingState();
+  }
+
+  _resetCoachingState() {
+    this.streaks = {
+      noFace: 0,
+      headroom: 0,
+      lighting: 0,
+      pose: 0,
+      gaze: 0,
+      expression: 0,
+    };
+    this.lastTexts = {
+      noFace: null,
+      headroom: null,
+      lighting: null,
+      pose: null,
+      gaze: null,
+      expression: null,
+    };
+    this.activeKey = null;
+    this.activeCue = null;
+    this.clearCount = 0;
+    this.lastExpectedGaze = null;
+  }
+
+  _resolveCue(rawIssues, expectedGaze) {
+    if (this.lastExpectedGaze !== null && this.lastExpectedGaze !== expectedGaze) {
+      this.streaks.gaze = 0;
+      this.lastTexts.gaze = null;
+      if (this.activeKey === "gaze") {
+        this.activeKey = null;
+        this.activeCue = null;
+        this.clearCount = 0;
+      }
+    }
+    this.lastExpectedGaze = expectedGaze;
+
+    for (const key of ISSUE_PRIORITY) {
+      const issue = rawIssues[key];
+      if (issue) {
+        if (this.lastTexts[key] === issue.text) {
+          this.streaks[key] += 1;
+        } else {
+          this.lastTexts[key] = issue.text;
+          this.streaks[key] = 1;
+        }
+      } else {
+        this.lastTexts[key] = null;
+        this.streaks[key] = 0;
+      }
+    }
+
+    let promotedKey = null;
+    for (const key of ISSUE_PRIORITY) {
+      if (this.streaks[key] >= PERSIST_SCANS && rawIssues[key]) {
+        promotedKey = key;
+        break;
+      }
+    }
+
+    if (promotedKey) {
+      const issue = rawIssues[promotedKey];
+      this.activeKey = promotedKey;
+      this.activeCue = { level: issue.level, text: issue.text, quiet: false };
+      this.clearCount = 0;
+      return this.activeCue;
+    }
+
+    if (this.activeKey) {
+      if (rawIssues[this.activeKey]) {
+        this.clearCount = 0;
+        return this.activeCue;
+      }
+      this.clearCount += 1;
+      if (this.clearCount < CLEAR_SCANS) {
+        return this.activeCue;
+      }
+      this.activeKey = null;
+      this.activeCue = null;
+      this.clearCount = 0;
+    }
+
+    return { level: "ok", text: null, quiet: true };
   }
 
   async init(onReady) {
@@ -41,6 +129,7 @@ export class QuietFaceAgent {
           outputFacialTransformationMatrixes: true,
         });
       }
+      this._resetCoachingState();
       this.ready = true;
       this.loading = false;
       onReady?.(true);
@@ -63,10 +152,27 @@ export class QuietFaceAgent {
 
     const res = this.landmarker.detectForVideo(videoEl, performance.now());
     if (!res.faceLandmarks || !res.faceLandmarks.length) {
+      const cue = this._resolveCue(
+        { noFace: { level: "warn", text: "Step into the center frame" } },
+        expectedGaze
+      );
       return {
         faceDetected: false,
-        cue: { level: "warn", text: "Step into the center frame so I can see you" },
+        headroomOk: false,
+        lightOk: false,
+        poseOk: false,
+        gazeOk: false,
+        gazeLockPct: 0,
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        faceLum: 0,
+        lightSymDelta: 0,
+        wallUniformity: 0,
+        backlightDelta: 0,
+        emotion: "none",
         anchorScore: 0,
+        cue,
       };
     }
 
@@ -90,16 +196,16 @@ export class QuietFaceAgent {
     let headroomCue = null;
     if (estHairTopY < 0.045) {
       headroomOk = false;
-      headroomCue = "Lower your head slightly — top of hair is near the edge";
+      headroomCue = "Lower head slightly — hair near top";
     } else if (faceHeight > 0.46) {
       headroomOk = false;
-      headroomCue = "Scoot back a few inches so your shoulders show cleanly";
+      headroomCue = "Scoot back a touch";
     } else if (faceHeight < 0.19) {
       headroomOk = false;
-      headroomCue = "Move a bit closer to the camera";
+      headroomCue = "Move a bit closer to camera";
     } else if (Math.abs(centerOffset) > 0.11) {
       headroomOk = false;
-      headroomCue = centerOffset > 0 ? "Shift slightly left to center yourself" : "Shift slightly right to center yourself";
+      headroomCue = "Center yourself in frame";
     }
 
     // 2. 3D Head Pose (Yaw, Pitch, Roll)
@@ -116,37 +222,46 @@ export class QuietFaceAgent {
     let poseCue = null;
     if (Math.abs(pitch) > 15) {
       poseOk = false;
-      poseCue = pitch > 0 ? "Raise your laptop slightly to eye level" : "Tilt your screen down slightly to eye level";
+      poseCue = pitch > 0 ? "Raise laptop slightly to eye level" : "Tilt screen down to eye level";
     } else if (Math.abs(yaw) > 18) {
       poseOk = false;
-      poseCue = "Face a little more toward the camera";
+      poseCue = "Face more toward the camera";
+    } else if (Math.abs(roll) > 12) {
+      poseOk = false;
+      poseCue = "Level your head — slight tilt";
     }
 
     // 3. Scene-Aware Eye Gaze (Lens vs Natural Screen Glance)
     const lookH = Math.max(bs.eyeLookInLeft || 0, bs.eyeLookOutLeft || 0, bs.eyeLookInRight || 0, bs.eyeLookOutRight || 0);
     const lookDown = Math.max(bs.eyeLookDownLeft || 0, bs.eyeLookDownRight || 0);
     const blink = ((bs.eyeBlinkLeft || 0) + (bs.eyeBlinkRight || 0)) / 2;
-    const gazeLockPct = blink > 0.65 ? 85 : Math.max(0, Math.min(100, Math.round((1 - Math.max(lookH * 1.15, lookDown * 1.05) * 1.3) * 100)));
+    const isBlinking = blink > 0.55;
+    const gazeLockPct = isBlinking
+      ? 85
+      : Math.max(0, Math.min(100, Math.round((1 - Math.max(lookH * 1.15, lookDown * 1.05) * 1.3) * 100)));
 
     let gazeOk = true;
     let gazeCue = null;
-    if (expectedGaze === "lens" && gazeLockPct < 60) {
-      gazeOk = false;
-      gazeCue = "Look up at the camera lens for this line";
-    } else if (expectedGaze === "screen" && lookH > 0.72) {
-      gazeOk = false;
-      gazeCue = "Keep your glance near the screen & lens";
+    if (!isBlinking) {
+      if (expectedGaze === "lens" && gazeLockPct < 60) {
+        gazeOk = false;
+        gazeCue = "Lift eyes up to the camera lens";
+      } else if (expectedGaze === "screen" && lookH > 0.68) {
+        gazeOk = false;
+        gazeCue = "Keep eyes on the screen preview";
+      }
     }
 
-    // 4. Calm Expression / Engagement (Quiet micro-coaching only when tense/flat)
+    // 4. Calm Expression / Engagement (Quiet micro-coaching only when noticeably furrowed/squinting)
     const smile = ((bs.mouthSmileLeft || 0) + (bs.mouthSmileRight || 0)) / 2;
     const browDown = ((bs.browDownLeft || 0) + (bs.browDownRight || 0)) / 2;
+    const eyeSquint = ((bs.eyeSquintLeft || 0) + (bs.eyeSquintRight || 0)) / 2;
     const mouthOpen = bs.jawOpen || 0;
     let emotion = "warm_calm";
     let emotionCue = null;
-    if (browDown > 0.42) {
+    if (browDown > 0.45 || (eyeSquint > 0.62 && smile < 0.2)) {
       emotion = "tense";
-      emotionCue = "Relax your brow — add a soft, natural smile";
+      emotionCue = "Relax your brow — soft smile";
     } else if (smile > 0.25) {
       emotion = "warm_smiling";
     }
@@ -190,23 +305,27 @@ export class QuietFaceAgent {
 
       if (faceLum < 72) {
         lightOk = false;
-        lightCue = "Face looks dim — turn on Mac Edge Light (green icon in top menu bar)";
+        lightCue = "Turn on Mac Edge Light (top bar)";
       } else if (backlightDelta > 44) {
         lightOk = false;
-        lightCue = "Bright light behind you — face the window instead so we can swap your office cleanly";
+        lightCue = "Bright window behind you — turn around";
       } else if (lightSymDelta > 42) {
         lightOk = false;
-        lightCue = "One side of your face is in shadow — turn on Mac Edge Light for even light";
+        lightCue = "One side in shadow — turn on Edge Light";
       }
     }
 
-    // Single quiet human coaching whisper (ONLY surfaces the #1 most important thing right now!)
-    let cue = { level: "ok", text: expectedGaze === "screen" ? "Looks great — glance naturally at the audit preview" : "Looks great — warm & locked on lens" };
-    if (headroomCue) cue = { level: "warn", text: headroomCue };
-    else if (lightCue) cue = { level: "warn", text: lightCue };
-    else if (poseCue) cue = { level: "warn", text: poseCue };
-    else if (gazeCue) cue = { level: "tip", text: gazeCue };
-    else if (emotionCue) cue = { level: "tip", text: emotionCue };
+    // Debounced calm coaching whisper (surfaces ONLY after 3 consecutive scans, clears smoothly)
+    const cue = this._resolveCue(
+      {
+        headroom: headroomCue ? { level: "warn", text: headroomCue } : null,
+        lighting: lightCue ? { level: "warn", text: lightCue } : null,
+        pose: poseCue ? { level: "warn", text: poseCue } : null,
+        gaze: gazeCue ? { level: "tip", text: gazeCue } : null,
+        expression: emotionCue ? { level: "tip", text: emotionCue } : null,
+      },
+      expectedGaze
+    );
 
     // Anchor Frame Quality Score (0–100) for InfiniteTalk / Office Swap base frame extraction
     let anchorScore = 100;
@@ -214,7 +333,7 @@ export class QuietFaceAgent {
     if (!lightOk) anchorScore -= 25;
     if (blink > 0.35) anchorScore -= 35; // never pick a blinking frame
     if (mouthOpen > 0.18) anchorScore -= 20; // prefer relaxed closed-mouth neutral/micro-smile anchor
-    anchorScore -= Math.min(20, Math.abs(yaw) * 1.2 + Math.abs(pitch) * 1.2);
+    anchorScore -= Math.min(20, Math.abs(yaw) * 1.2 + Math.abs(pitch) * 1.2 + Math.abs(roll) * 0.8);
     anchorScore -= Math.min(15, lightSymDelta * 0.3);
     anchorScore = Math.max(0, Math.round(anchorScore));
 
