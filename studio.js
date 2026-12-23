@@ -12,7 +12,6 @@
 
 import { QuietFaceAgent } from "./face-agent.js";
 import { renderExecutiveOfficePreview } from "./office-preview.js";
-import { triggerMacEdgeLightShortcut, downloadMacEdgeLightHelper } from "./edge-light-helper.js";
 import {
   BOBBY_DRIVE_FOLDER_URL,
   getDriveWebhookUrl,
@@ -1107,14 +1106,6 @@ if (typeof document !== "undefined") {
       btn?.addEventListener("click", openEdgeModal);
     });
     $("closeEdgeModal").addEventListener("click", closeEdgeModal);
-    $("runMacShortcutBtn").addEventListener("click", () => {
-      triggerMacEdgeLightShortcut();
-      showToast("Triggered Mac Shortcut 'StarWell Edge Light'!");
-    });
-    $("installMacHelperBtn").addEventListener("click", () => {
-      downloadMacEdgeLightHelper();
-      showToast("Downloaded 1-Click Mac Helper — double-click to install!");
-    });
     $("confirmEdgeDone").addEventListener("click", () => {
       closeEdgeModal();
       showToast("Mac Edge Light ON (Manual) — press Start Recording!");
