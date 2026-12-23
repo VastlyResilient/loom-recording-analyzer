@@ -947,6 +947,79 @@ body {
 
 .modal-note { margin: 14px 0 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.wrap-actions { flex-wrap: wrap; }
+
+.lib-header-actions { display: flex; gap: 8px; align-items: center; }
+
+.mac-sim-menus {
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px 0;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.mac-sim-menus .mac-sim-menu {
+  width: 225px;
+  margin: 0;
+}
+.mac-sim-submenu {
+  width: 220px;
+  background: rgba(48, 52, 62, 0.96);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  border-radius: 14px;
+  padding: 10px;
+  color: #f8fafc;
+  font-size: 11.5px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+.sub-on { background: rgba(34, 197, 94, 0.22); border-radius: 8px; margin-bottom: 4px; }
+.sub-off { background: rgba(239, 68, 68, 0.16); border-radius: 8px; color: #fecaca; }
+.sim-dot-g { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; flex-shrink: 0; }
+.sim-dot-r { width: 8px; height: 8px; border-radius: 50%; background: #f87171; flex-shrink: 0; }
+.sim-slider-bar { margin-top: 8px; font-size: 10.5px; color: #cbd5e1; }
+.sim-track { height: 5px; background: rgba(255,255,255,0.16); border-radius: 99px; margin-top: 4px; overflow: hidden; }
+.sim-fill { width: 82%; height: 100%; background: #4ade80; border-radius: 99px; }
+
+.pm-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.pm-tab {
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--muted);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pm-tab.active { background: var(--obsidian); color: #fff; border-color: var(--obsidian); }
+
+.office-stage {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0f172a;
+  border-radius: 14px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.office-loading { color: #cbd5e1; font-size: 13px; font-weight: 600; padding: 20px; text-align: center; }
+.office-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.office-sub-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+.small-copy { font-size: 11.5px; color: var(--muted); }
+.drive-input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-family: inherit;
+}
 
 .pm-video { width: 100%; border-radius: 14px; background: #000; max-height: 360px; }
 .pm-stats { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 16px; }

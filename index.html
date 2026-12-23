@@ -131,9 +131,10 @@
                   </button>
                 </div>
                 <div class="dock-pills">
-                  <button type="button" id="pillStartRec" class="obsidian-pill sm">🎬 Start AEO Recording</button>
-                  <button type="button" id="pillEdgeGuide" class="obsidian-pill sm">💡 Mac Edge Light Guide</button>
-                  <button type="button" id="pillLibrary" class="obsidian-pill sm">📁 Saved Recordings (<span id="dockLibCount">0</span>)</button>
+                  <button type="button" id="pillStartRec" class="obsidian-pill sm">🎬 Start AEO Audit</button>
+                  <button type="button" id="pillVoiceWarmup" class="obsidian-pill sm">🎙️ 2-Min Voice Clone Warmup</button>
+                  <button type="button" id="pillEdgeGuide" class="obsidian-pill sm">💡 Mac Edge Light (Manual)</button>
+                  <button type="button" id="pillLibrary" class="obsidian-pill sm">📁 Saved (<span id="dockLibCount">0</span>)</button>
                 </div>
               </div>
             </div>
@@ -206,6 +207,7 @@
               </div>
 
               <div class="sd-right">
+                <button type="button" id="scriptModeToggle" class="ghost-pill sm" title="Switch between AEO Audit and 2-Min Voice Clone Warmup">Mode: AEO Audit</button>
                 <button type="button" id="studioEdgeBtn" class="ghost-pill sm">💡 Mac Edge Light</button>
               </div>
             </div>
@@ -218,9 +220,12 @@
             <div class="lib-header">
               <div>
                 <h2><span id="libProfileTitle">Dan</span>'s Saved Recordings</h2>
-                <p class="lib-sub">Every take auto-saves here cleanly with its lossless 44.1kHz voice WAV &amp; AI Agent dissection map.</p>
+                <p class="lib-sub">Every take auto-saves cleanly with 44.1kHz WAV, 1080p Anchor PNG, Executive Office preview &amp; AI Agent map.</p>
               </div>
-              <button type="button" id="libNewRecBtn" class="obsidian-pill">+ Record New Take</button>
+              <div class="lib-header-actions">
+                <button type="button" id="driveSetupBtn" class="ghost-pill sm">☁️ Drive Sync</button>
+                <button type="button" id="libNewRecBtn" class="obsidian-pill">+ Record New Take</button>
+              </div>
             </div>
 
             <div id="libGrid" class="lib-grid"></div>
@@ -241,13 +246,13 @@
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <span class="modal-eyebrow">MAC BUILT-IN SYSTEM LIGHTING</span>
-          <h3 id="edgeModalTitle">Turn On Your Mac's Native Edge Light</h3>
+          <span class="modal-eyebrow">MAC BUILT-IN SYSTEM LIGHTING · MANUAL ALWAYS-ON</span>
+          <h3 id="edgeModalTitle">Turn On Mac Edge Light (Manually ON)</h3>
         </div>
         <button type="button" id="closeEdgeModal" class="modal-x" aria-label="Close">✕</button>
       </div>
 
-      <!-- Animated macOS Menu Bar + Control Center Walkthrough -->
+      <!-- Animated macOS Menu Bar + Edge Light > Submenu (Manual Always-ON!) -->
       <div class="mac-sim">
         <div class="mac-sim-bar">
           <span class="sim-bar-left"> &nbsp;Chrome</span>
@@ -258,40 +263,47 @@
           </div>
         </div>
 
-        <div class="mac-sim-menu">
-          <div class="sim-menu-title">MacBook Pro Camera</div>
-          <div class="sim-row"><span class="sim-ico">⊡</span><span>Center Stage</span><span class="sim-state off">Off</span></div>
-          <div class="sim-row"><span class="sim-ico">ƒ</span><span>Portrait</span><span class="sim-state off-warn">Keep OFF (Sharp Hair)</span></div>
-          <div class="sim-row"><span class="sim-ico">⬡</span><span>Studio Light</span><span class="sim-state off">Off</span></div>
-          <div class="sim-row highlight-row">
-            <span class="sim-ico sim-ico-green">☀</span>
-            <div>
-              <strong>Edge Light</strong>
-              <small>Appears automatically in low light</small>
+        <div class="mac-sim-menus">
+          <div class="mac-sim-menu">
+            <div class="sim-menu-title">MacBook Pro Camera</div>
+            <div class="sim-row"><span class="sim-ico">ƒ</span><span>Portrait</span><span class="sim-state off-warn">OFF</span></div>
+            <div class="sim-row highlight-row">
+              <span class="sim-ico sim-ico-green">☀</span>
+              <div>
+                <strong>Edge Light</strong>
+                <small>Click arrow › for Manual ON</small>
+              </div>
+              <span class="sim-state on">›</span>
             </div>
-            <span class="sim-state on">TURN ON ✓</span>
+            <div class="sim-row"><span class="sim-ico">👤</span><span>Background</span><span class="sim-state off-warn">OFF</span></div>
           </div>
-          <div class="sim-row"><span class="sim-ico">👤</span><span>Background</span><span class="sim-state off-warn">Keep OFF (Office Swap)</span></div>
+
+          <div class="mac-sim-submenu">
+            <div class="sim-menu-title">Edge Light Settings</div>
+            <div class="sim-row sub-on"><span class="sim-dot-g"></span><span><strong>Edge Light: ON</strong></span></div>
+            <div class="sim-row sub-off"><span class="sim-dot-r"></span><span>Uncheck "Automatically in low light"</span></div>
+            <div class="sim-slider-bar"><span>Brightness</span><div class="sim-track"><div class="sim-fill"></div></div></div>
+          </div>
         </div>
 
-        <!-- Animated Cursor guiding eye from Green Camera Icon -> Edge Light row -->
         <div class="sim-cursor" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="#0f172a" stroke="#ffffff" stroke-width="1.5"><path d="M5 3l14 9-6 1.5L10 20 5 3z"/></svg>
         </div>
       </div>
 
       <p class="modal-note">
-        <strong>Why you click it once:</strong> Apple macOS keeps Edge Light inside your Mac's top-right green camera menu so websites can't silently alter system controls. Turning it ON lights your face evenly while keeping your raw video crisp for AI office swapping.
+        <strong>Keep it Manual (not Auto):</strong> Click the green <strong>🎥</strong> icon in your Mac's top-right bar → click the <strong>›</strong> arrow next to <strong>Edge Light</strong> → uncheck <em>"Automatically in low light"</em> so your light never flickers off mid-take. Want 1-click native control from this page? Install our tiny Mac Shortcut helper once below.
       </p>
 
-      <div class="modal-actions">
-        <button type="button" id="confirmEdgeDone" class="obsidian-pill">I Turned On Edge Light ✓</button>
-        <button type="button" id="skipEdgeModal" class="ghost-pill">Skip for now</button>
+      <div class="modal-actions wrap-actions">
+        <button type="button" id="runMacShortcutBtn" class="ghost-pill sm" title="Runs Apple Shortcut 'StarWell Edge Light'">⚡ Run Mac Shortcut</button>
+        <button type="button" id="installMacHelperBtn" class="ghost-pill sm" title="Downloads 15-second native Mac helper installer">⬇ Install 1-Click Mac Helper</button>
+        <button type="button" id="confirmEdgeDone" class="obsidian-pill sm">Done — Edge Light Is ON ✓</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== SAVED RECORDING PLAYER MODAL ==================== -->
+  <!-- ==================== SAVED RECORDING PLAYER + EXECUTIVE OFFICE PREVIEW MODAL ==================== -->
   <div id="playerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card player-card">
       <div class="modal-head">
@@ -301,11 +313,56 @@
         </div>
         <button type="button" id="closePlayerModal" class="modal-x" aria-label="Close">✕</button>
       </div>
-      <video id="pmVideo" class="pm-video" controls playsinline></video>
+
+      <!-- Toggle cleanly between Clean Video Playback and Instant Executive Office Preview -->
+      <div class="pm-tabs">
+        <button type="button" id="pmTabVideo" class="pm-tab active">🎬 Clean Video</button>
+        <button type="button" id="pmTabOffice" class="pm-tab">🏢 Preview in Executive Office</button>
+      </div>
+
+      <div id="pmVideoPane">
+        <video id="pmVideo" class="pm-video" controls playsinline></video>
+      </div>
+
+      <div id="pmOfficePane" class="hidden">
+        <div id="officePreviewStage" class="office-stage">
+          <div id="officeLoading" class="office-loading">Compositing your 1080p anchor frame into StarWell Executive Office…</div>
+          <img id="officePreviewImg" class="office-img hidden" alt="Executive Office Preview" />
+        </div>
+        <div class="office-sub-bar">
+          <span class="small-copy">Preview generated live in-browser from your cleanest 1080p anchor frame (with blurred LG monitor behind left shoulder).</span>
+          <button type="button" id="dlOfficePortraitBtn" class="ghost-pill sm hidden">⬇ Save Office Portrait (.png)</button>
+        </div>
+      </div>
+
       <div id="pmStats" class="pm-stats"></div>
-      <div class="modal-actions">
-        <button type="button" id="pmDownloadAll" class="obsidian-pill">⬇ Download AI Agent Pack (4 Files)</button>
-        <button type="button" id="pmDeleteBtn" class="ghost-pill danger-pill">Delete Recording</button>
+      <div class="modal-actions wrap-actions">
+        <button type="button" id="pmSendDriveBtn" class="ghost-pill sm">☁️ Send to Bobby's Drive</button>
+        <button type="button" id="pmDownloadAll" class="obsidian-pill sm">⬇ Download Agent Pack (4 Files)</button>
+        <button type="button" id="pmDeleteBtn" class="ghost-pill sm danger-pill">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DRIVE SYNC SETTINGS MODAL (FOR BOBBY) ==================== -->
+  <div id="driveModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">GOOGLE DRIVE AUTO-SYNC · MYDRIVE / STARWELL_AVATARS</span>
+          <h3>Direct Sync to Bobby's Google Drive</h3>
+        </div>
+        <button type="button" id="closeDriveModal" class="modal-x" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-note" style="margin-top:0;">
+        Connected target folder: <a href="https://drive.google.com/drive/folders/1j17RALKyoKp9IH5IqIMJOIJtkZ2j4Ycs" target="_blank" rel="noopener"><strong>StarWell_Avatars (Google Drive ↗)</strong></a>.
+        Optional: Paste your 1-minute Google Apps Script Web App URL below to enable <strong>silent 1-click uploads</strong> straight into <code>raw_takes/&lt;Profile&gt;/</code> with zero sign-in for Dan or RJ.
+      </p>
+      <input type="text" id="driveHookInput" class="drive-input" placeholder="https://script.google.com/macros/s/.../exec (optional)" />
+      <div class="modal-actions wrap-actions" style="margin-top:14px;">
+        <button type="button" id="copyGasCodeBtn" class="ghost-pill sm">📋 Copy Apps Script Code</button>
+        <button type="button" id="copyTeamLinkBtn" class="ghost-pill sm">🔗 Copy Pre-Linked Team URL</button>
+        <button type="button" id="saveDriveHookBtn" class="obsidian-pill sm">Save Sync URL ✓</button>
       </div>
     </div>
   </div>

@@ -11,6 +11,15 @@
  */
 
 import { QuietFaceAgent } from "./face-agent.js";
+import { renderExecutiveOfficePreview } from "./office-preview.js";
+import { triggerMacEdgeLightShortcut, downloadMacEdgeLightHelper } from "./edge-light-helper.js";
+import {
+  BOBBY_DRIVE_FOLDER_URL,
+  getDriveWebhookUrl,
+  setDriveWebhookUrl,
+  uploadBundleToDriveWebhook,
+  APPS_SCRIPT_TEMPLATE,
+} from "./drive-sync.js";
 import {
   saveRecording,
   listRecordingsByProfile,
@@ -110,6 +119,24 @@ export function buildTeleprompterChunks(speaker = "Dan", company = "Air Care") {
 }
 
 /**
+ * 2-Minute ElevenLabs eleven_v3 Voice Clone Warmup Script
+ * Covers warm smiles, natural questions, numbers, local towns, empathetic tone, and calm downward cadence.
+ */
+export function buildVoiceWarmupChunks(speaker = "Dan") {
+  const name = (speaker || "Dan").trim();
+  return [
+    { sceneId: "v1_intro", beatLabel: "1 / 8 · Warm Opener", gaze: "lens", text: `Hey, ${name} here — glad we got a quick minute to catch up. I'm speaking at my normal everyday pace, like I'm sitting across the table with a local business owner.`, miniAudit: null },
+    { sceneId: "v2_numbers", beatLabel: "2 / 8 · Numbers & Clarity", gaze: "lens", text: `Last quarter alone, forty-five percent of homeowners checked ChatGPT, Google, or Perplexity before calling anyone — up from just six percent two years ago.`, miniAudit: null },
+    { sceneId: "v3_towns", beatLabel: "3 / 8 · Local Towns & Names", gaze: "lens", text: `Whether someone lives in Fairfield, Stamford, New Haven, or right down the road in Greenwich, they want a trusted local team who picks up on the first ring.`, miniAudit: null },
+    { sceneId: "v4_question", beatLabel: "4 / 8 · Natural Question Tone", gaze: "lens", text: `Have you ever wondered why a competitor with half your reviews still shows up above you? It's rarely about better workmanship — it's just clearer signals online.`, miniAudit: null },
+    { sceneId: "v5_empathy", beatLabel: "5 / 8 · Warm Empathy", gaze: "lens", text: `Look, I know you're busy running trucks, answering calls, and taking care of customers all day. The last thing you need is another project sitting on your desk.`, miniAudit: null },
+    { sceneId: "v6_upbeat", beatLabel: "6 / 8 · Bright & Upbeat", gaze: "lens", text: `That's actually the fun part of what we do — when everything finally clicks into place and your phone starts ringing with steady, high-trust local bookings every single week.`, miniAudit: null },
+    { sceneId: "v7_calm", beatLabel: "7 / 8 · Calm Certainty", gaze: "lens", text: `Zero effort on your end, zero risk, and no long complicated contracts. We handle every detail behind the scenes while your team keeps doing great work.`, miniAudit: null },
+    { sceneId: "v8_close", beatLabel: "8 / 8 · Warm Close + 2s Smile", gaze: "lens", text: `If you'd like to take a look, just shoot me a quick reply and I'll send everything straight over. Really appreciate your time today.`, miniAudit: null },
+  ];
+}
+
+/**
  * Pure helper: advance karaoke word index based on spoken transcript tail.
  * Exported so Node unit tests can verify fuzzy speech matching cleanly.
  */
@@ -158,6 +185,7 @@ function showToast(msg) {
 
 const state = {
   view: "home",
+  scriptMode: "aeo_audit", // "aeo_audit" | "voice_warmup"
   profile: "Dan",
   company: "Air Care",
   chunks: [],
@@ -191,10 +219,25 @@ const state = {
   takeLog: null,
   activePlayerRecord: null,
   activePlayerUrls: [],
+  activeOfficeBlob: null,
 };
 
 /* ==================== VIEW & PROFILE NAVIGATION ==================== */
-async function switchView(viewName) {
+function refreshChunksForMode() {
+  state.company = $("companyInput").value.trim() || "Air Care";
+  state.chunks =
+    state.scriptMode === "voice_warmup"
+      ? buildVoiceWarmupChunks(state.profile)
+      : buildTeleprompterChunks(state.profile, state.company);
+  state.chunkIdx = 0;
+  state.holdingFinalSmile = false;
+  const mt = $("scriptModeToggle");
+  if (mt) mt.textContent = state.scriptMode === "voice_warmup" ? "Mode: 2m Voice Warmup" : "Mode: AEO Audit";
+  renderTeleprompter();
+}
+
+async function switchView(viewName, forcedMode = null) {
+  if (forcedMode) state.scriptMode = forcedMode;
   state.view = viewName;
   document.querySelectorAll(".view-pane").forEach((v) => v.classList.remove("active"));
   $(`view-${viewName}`).classList.add("active");
@@ -203,11 +246,7 @@ async function switchView(viewName) {
   document.querySelectorAll(".nav-link[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
 
   if (viewName === "record") {
-    state.company = $("companyInput").value.trim() || "Air Care";
-    state.chunks = buildTeleprompterChunks(state.profile, state.company);
-    state.chunkIdx = 0;
-    state.holdingFinalSmile = false;
-    renderTeleprompter();
+    refreshChunksForMode();
     await startCamera();
     if (!state.edgeModalShownThisSession) {
       state.edgeModalShownThisSession = true;
@@ -832,7 +871,17 @@ async function autoSaveCompletedTake() {
 
   await saveRecording(record);
   await refreshCounts();
-  showToast(`✓ Auto-saved to ${state.profile}'s Recordings!`);
+
+  // If Bobby's Drive Auto-Sync webhook is configured, upload silently in the background!
+  if (getDriveWebhookUrl()) {
+    showToast(`✓ Saved locally · Syncing to Bobby's Drive…`);
+    uploadBundleToDriveWebhook(record).then((r) => {
+      if (r.uploaded) showToast(`☁️ Synced ${state.profile}'s take to StarWell_Avatars Drive!`);
+    }).catch(() => {});
+  } else {
+    showToast(`✓ Auto-saved to ${state.profile}'s Recordings!`);
+  }
+
   await switchView("library");
   openPlayerModal(record);
 }
@@ -926,6 +975,7 @@ function openPlayerModal(rec) {
   state.activePlayerUrls.forEach((u) => URL.revokeObjectURL(u));
   state.activePlayerUrls = [];
   state.activePlayerRecord = rec;
+  state.activeOfficeBlob = null;
 
   const vUrl = rec.videoBlob ? URL.createObjectURL(rec.videoBlob) : "";
   if (vUrl) state.activePlayerUrls.push(vUrl);
@@ -933,6 +983,16 @@ function openPlayerModal(rec) {
   $("pmTitle").textContent = `${rec.profile} — ${rec.company} (${fmtTime(rec.durationSec)})`;
   $("pmSub").textContent = `${rec.width}×${rec.height} · CLEAN RAW CAPTURE (ZERO CAPTIONS BURNED IN)`;
   $("pmVideo").src = vUrl;
+
+  // Reset modal to Clean Video tab
+  $("pmTabVideo").classList.add("active");
+  $("pmTabOffice").classList.remove("active");
+  $("pmVideoPane").classList.remove("hidden");
+  $("pmOfficePane").classList.add("hidden");
+  $("officePreviewImg").classList.add("hidden");
+  $("dlOfficePortraitBtn").classList.add("hidden");
+  $("officeLoading").classList.remove("hidden");
+  $("officeLoading").textContent = "Compositing your 1080p anchor frame into StarWell Executive Office…";
 
   const q = rec.agentPack?.quality_summary || {};
   const anc = rec.agentPack?.avatar_pipeline_hints?.best_anchor_frame;
@@ -945,6 +1005,54 @@ function openPlayerModal(rec) {
   ].join("");
 
   $("playerModal").classList.remove("hidden");
+}
+
+async function openOfficePreviewTab() {
+  const rec = state.activePlayerRecord;
+  if (!rec) return;
+  $("pmTabVideo").classList.remove("active");
+  $("pmTabOffice").classList.add("active");
+  $("pmVideoPane").classList.add("hidden");
+  $("pmOfficePane").classList.remove("hidden");
+  $("pmVideo").pause();
+
+  if (state.activeOfficeBlob) return; // already rendered for this recording
+
+  const src = rec.anchorBlob || rec.thumbnailDataUrl;
+  if (!src) {
+    $("officeLoading").textContent = "No anchor image captured for this take.";
+    return;
+  }
+  try {
+    $("officeLoading").textContent = "Running AI hair/shoulder matting & placing you in the StarWell Executive Office…";
+    const { dataUrl, blob } = await renderExecutiveOfficePreview(src, "./assets/executive-office-bg.jpg");
+    state.activeOfficeBlob = blob;
+    $("officePreviewImg").src = dataUrl;
+    $("officePreviewImg").classList.remove("hidden");
+    $("officeLoading").classList.add("hidden");
+    $("dlOfficePortraitBtn").classList.remove("hidden");
+  } catch (err) {
+    $("officeLoading").textContent = `Could not render office preview: ${err.message}`;
+  }
+}
+
+async function handleSendToDrive(rec) {
+  if (!rec) return;
+  const hook = getDriveWebhookUrl();
+  if (hook) {
+    showToast("☁️ Uploading files directly to Bobby's Drive…");
+    try {
+      await uploadBundleToDriveWebhook(rec, state.activeOfficeBlob, (msg) => showToast(msg));
+      showToast(`✓ Sent ${rec.profile}'s take straight to StarWell_Avatars Drive!`);
+    } catch (err) {
+      showToast("Drive upload error — opening folder manually.");
+      window.open(BOBBY_DRIVE_FOLDER_URL, "_blank", "noopener");
+    }
+  } else {
+    downloadAllAgentFiles(rec);
+    window.open(BOBBY_DRIVE_FOLDER_URL, "_blank", "noopener");
+    showToast("Downloaded Agent Pack & opened Bobby's StarWell_Avatars Drive folder!");
+  }
 }
 
 function closePlayerModal() {
@@ -962,12 +1070,20 @@ if (typeof document !== "undefined") {
     document.querySelectorAll("[data-view]").forEach((el) => {
       el.addEventListener("click", () => switchView(el.dataset.view));
     });
-    $("railNewRecBtn").addEventListener("click", () => switchView("record"));
-    $("topActionBtn").addEventListener("click", () => switchView("record"));
-    $("dockGoBtn").addEventListener("click", () => switchView("record"));
-    $("pillStartRec").addEventListener("click", () => switchView("record"));
-    $("libNewRecBtn").addEventListener("click", () => switchView("record"));
+    $("railNewRecBtn").addEventListener("click", () => switchView("record", "aeo_audit"));
+    $("topActionBtn").addEventListener("click", () => switchView("record", "aeo_audit"));
+    $("dockGoBtn").addEventListener("click", () => switchView("record", "aeo_audit"));
+    $("pillStartRec").addEventListener("click", () => switchView("record", "aeo_audit"));
+    $("pillVoiceWarmup").addEventListener("click", () => switchView("record", "voice_warmup"));
+    $("libNewRecBtn").addEventListener("click", () => switchView("record", "aeo_audit"));
     $("pillLibrary").addEventListener("click", () => switchView("library"));
+
+    $("scriptModeToggle").addEventListener("click", () => {
+      if (state.recording) return;
+      state.scriptMode = state.scriptMode === "aeo_audit" ? "voice_warmup" : "aeo_audit";
+      refreshChunksForMode();
+      showToast(state.scriptMode === "voice_warmup" ? "Switched to 2-Min Voice Clone Warmup" : "Switched to AEO Audit Script");
+    });
 
     $("profilePillBtn").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -991,10 +1107,17 @@ if (typeof document !== "undefined") {
       btn?.addEventListener("click", openEdgeModal);
     });
     $("closeEdgeModal").addEventListener("click", closeEdgeModal);
-    $("skipEdgeModal").addEventListener("click", closeEdgeModal);
+    $("runMacShortcutBtn").addEventListener("click", () => {
+      triggerMacEdgeLightShortcut();
+      showToast("Triggered Mac Shortcut 'StarWell Edge Light'!");
+    });
+    $("installMacHelperBtn").addEventListener("click", () => {
+      downloadMacEdgeLightHelper();
+      showToast("Downloaded 1-Click Mac Helper — double-click to install!");
+    });
     $("confirmEdgeDone").addEventListener("click", () => {
       closeEdgeModal();
-      showToast("Mac Edge Light ready — press Start Recording!");
+      showToast("Mac Edge Light ON (Manual) — press Start Recording!");
     });
 
     $("autoCueToggle").addEventListener("click", () => {
@@ -1022,6 +1145,20 @@ if (typeof document !== "undefined") {
     });
 
     $("closePlayerModal").addEventListener("click", closePlayerModal);
+    $("pmTabVideo").addEventListener("click", () => {
+      $("pmTabVideo").classList.add("active");
+      $("pmTabOffice").classList.remove("active");
+      $("pmVideoPane").classList.remove("hidden");
+      $("pmOfficePane").classList.add("hidden");
+    });
+    $("pmTabOffice").addEventListener("click", openOfficePreviewTab);
+    $("dlOfficePortraitBtn").addEventListener("click", () => {
+      if (!state.activeOfficeBlob || !state.activePlayerRecord) return;
+      const slug = `${state.activePlayerRecord.profile.replace(/[^a-zA-Z0-9]+/g, "_")}_Executive_Office_${new Date().toISOString().slice(0, 10)}.png`;
+      triggerDownload(state.activeOfficeBlob, slug);
+      showToast("Downloaded Executive Office Portrait (.png)!");
+    });
+    $("pmSendDriveBtn").addEventListener("click", () => handleSendToDrive(state.activePlayerRecord));
     $("pmDownloadAll").addEventListener("click", () => downloadAllAgentFiles(state.activePlayerRecord));
     $("pmDeleteBtn").addEventListener("click", async () => {
       if (!state.activePlayerRecord) return;
@@ -1031,6 +1168,37 @@ if (typeof document !== "undefined") {
       await refreshCounts();
       await renderLibrary();
       showToast("Recording deleted");
+    });
+
+    // Drive Sync Settings modal
+    $("driveSetupBtn").addEventListener("click", () => {
+      $("driveHookInput").value = getDriveWebhookUrl();
+      $("driveModal").classList.remove("hidden");
+    });
+    $("closeDriveModal").addEventListener("click", () => $("driveModal").classList.add("hidden"));
+    $("saveDriveHookBtn").addEventListener("click", () => {
+      setDriveWebhookUrl($("driveHookInput").value);
+      $("driveModal").classList.add("hidden");
+      showToast(getDriveWebhookUrl() ? "✓ Drive Auto-Sync URL saved!" : "Cleared Drive Sync URL");
+    });
+    $("copyGasCodeBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(APPS_SCRIPT_TEMPLATE);
+        showToast("Copied Google Apps Script! Paste at script.google.com");
+      } catch {
+        alert(APPS_SCRIPT_TEMPLATE);
+      }
+    });
+    $("copyTeamLinkBtn").addEventListener("click", async () => {
+      const hook = $("driveHookInput").value.trim() || getDriveWebhookUrl();
+      const base = window.location.origin + window.location.pathname;
+      const share = hook ? `${base}?driveHook=${encodeURIComponent(hook)}` : base;
+      try {
+        await navigator.clipboard.writeText(share);
+        showToast(hook ? "Copied pre-linked Team Studio URL (auto-sync enabled)!" : "Copied Studio URL!");
+      } catch {
+        prompt("Copy Team Studio URL:", share);
+      }
     });
   });
 }
